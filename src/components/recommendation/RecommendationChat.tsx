@@ -68,14 +68,14 @@ export function RecommendationChat() {
   return (
     <div className="px-4 pb-24">
       <p className="text-sm text-muted-foreground">{t("ai_subtitle")}</p>
-      <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
+      <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1 pb-8 -mb-7">
         <button
           type="button"
           aria-pressed={openNow}
           onClick={() => setOpenNow((v) => !v)}
           className={cn(
             "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
-            openNow ? "glass-primary font-semibold" : "glass"
+            openNow ? "glass-primary-sm font-semibold" : "glass"
           )}
         >
           {t("open_now")}

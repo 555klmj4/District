@@ -2,7 +2,7 @@
 import { memo, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Navigation, Trash2, Pin, Loader2, ChevronRight } from "lucide-react";
+import { Navigation, Trash2, Loader2, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { RatingBadge } from "./RatingBadge";
 import { StatusIndicator } from "./StatusIndicator";
@@ -16,7 +16,7 @@ import {
 import { trpc } from "@/client/trpc";
 import { useTranslation } from "@/lib/i18n";
 import { districtZh } from "@/lib/district-zh";
-import { colorHex, STAR_COLOR_CLASS } from "@/lib/colors";
+import { colorHex } from "@/lib/colors";
 import { getColorTagOverride } from "@/lib/colorTagOverride";
 import { cn } from "@/lib/utils";
 import { hasChinese, bilingualName } from "@/lib/restaurant-name";
@@ -53,15 +53,6 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
     },
   });
 
-  const starMutation = trpc.stars.toggle.useMutation({
-    onSuccess: (data) => {
-      toast.success(data.starred ? t("star_added_toast") : t("star_removed_toast"));
-      void utils.restaurants.list.invalidate();
-    },
-    onError: (err) => {
-      toast.error(err.message ?? "Failed to update star");
-    },
-  });
 
   const dragStartX = useRef(0);
   const [dragX, setDragX] = useState(0);
@@ -99,7 +90,6 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
     is_open_now,
     distance_km,
     color_tags,
-    is_starred,
   } = restaurant;
 
   const activeTags = getColorTagOverride(id) ?? color_tags ?? [];
@@ -134,24 +124,7 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
           transition: isDragging ? "none" : "transform 200ms ease-out",
         }}
       >
-      <div className="flex items-center gap-2 pl-2 pr-3 py-2.5">
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            starMutation.mutate({ restaurant_id: id });
-          }}
-          disabled={starMutation.isPending}
-          className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-muted transition-colors disabled:opacity-50"
-          aria-label={is_starred ? t("unstar_restaurant") : t("star_restaurant")}
-          aria-pressed={!!is_starred}
-        >
-          <Pin
-            className={cn("w-5 h-5", is_starred ? STAR_COLOR_CLASS : "text-[#C4B396]")}
-            fill={is_starred ? "currentColor" : "none"}
-            strokeWidth={1.7}
-          />
-        </button>
+      <div className="flex items-center gap-2 pl-4 pr-3 py-2.5">
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
