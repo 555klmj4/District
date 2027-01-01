@@ -25,6 +25,9 @@ import type { Restaurant } from "@/shared/types/restaurant";
 // bottom buttons (58px + offset) plus the area bar (48px) and gaps.
 const SHEET_INSET = { fraction: 0.56 };
 const BAR_INSET = { px: 140 };
+// Collapsed list: just the grabber and header, above the bottom buttons.
+const SHEET_COLLAPSED_HEIGHT = "calc(134px + env(safe-area-inset-bottom, 0px))";
+const SHEET_SWIPE_PX = 50;
 
 interface MapViewProps {
   apiKey: string;
@@ -143,6 +146,36 @@ export function MapView({ apiKey }: MapViewProps) {
 
   // Drill-down: full map → region → district(s) → list.
   const listOpen = filters.districts.length > 0;
+  // Swipe the list's header down to tuck it away, up to bring it back.
+  const [sheetCollapsed, setSheetCollapsed] = useState(false);
+  const [sheetDragY, setSheetDragY] = useState<number | null>(null);
+  const sheetDragStart = useRef(0);
+  const sheetDragDy = useRef(0);
+  const districtsKey = filters.districts.join("|");
+  useEffect(() => {
+    // A new district always opens the list fully.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSheetCollapsed(false);
+  }, [districtsKey]);
+  const sheetHandlers = {
+    onTouchStart: (e: React.TouchEvent) => {
+      sheetDragStart.current = e.touches[0]!.clientY;
+      sheetDragDy.current = 0;
+      setSheetDragY(0);
+    },
+    onTouchMove: (e: React.TouchEvent) => {
+      const raw = e.touches[0]!.clientY - sheetDragStart.current;
+      const dy = sheetCollapsed ? Math.min(0, raw) : Math.max(0, raw);
+      sheetDragDy.current = dy;
+      setSheetDragY(dy);
+    },
+    onTouchEnd: () => {
+      const dy = sheetDragDy.current;
+      if (!sheetCollapsed && dy > SHEET_SWIPE_PX) setSheetCollapsed(true);
+      else if (sheetCollapsed && dy < -SHEET_SWIPE_PX) setSheetCollapsed(false);
+      setSheetDragY(null);
+    },
+  };
   const regionCounts = useMemo(() => {
     const counts = new Map<Region, number>();
     for (const r of allRestaurants) {
@@ -253,15 +286,33 @@ export function MapView({ apiKey }: MapViewProps) {
               targetBounds={targetBounds}
               focusRequest={focusRequest}
               onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
-              bottomInset={listOpen ? SHEET_INSET : BAR_INSET}
+              bottomInset={listOpen && !sheetCollapsed ? SHEET_INSET : BAR_INSET}
             />
           </div>
 
           {/* District list: slides up once a district is picked */}
           {listOpen && (
-          <div className="glass-sheet absolute inset-x-2 bottom-0 h-[56%] rounded-t-[28px] flex flex-col overflow-hidden motion-safe:animate-[sheet-up_200ms_ease-out]">
-            <div aria-hidden="true" className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-[#D3C5A8] shrink-0" />
-            <div className="pl-2 pr-3 pt-1 pb-1 flex items-center gap-1 shrink-0">
+          <div
+            className={cn(
+              "glass-sheet absolute inset-x-2 bottom-0 rounded-t-[28px] flex flex-col overflow-hidden motion-safe:animate-[sheet-up_200ms_ease-out]",
+              !sheetDragY && "motion-safe:transition-[height] motion-safe:duration-200"
+            )}
+            style={{
+              height: sheetCollapsed ? SHEET_COLLAPSED_HEIGHT : "56%",
+              transform: sheetDragY ? `translateY(${sheetDragY}px)` : undefined,
+            }}
+          >
+            <div {...sheetHandlers} className="shrink-0 touch-none">
+            <button
+              type="button"
+              onClick={() => setSheetCollapsed((c) => !c)}
+              aria-label={sheetCollapsed ? t("map_list_show") : t("map_list_hide")}
+              aria-expanded={!sheetCollapsed}
+              className="block w-full pt-1.5 pb-1"
+            >
+              <span aria-hidden="true" className="block mx-auto h-[5px] w-9 rounded-full bg-[#D3C5A8]" />
+            </button>
+            <div className="pl-2 pr-3 pb-1 flex items-center gap-1">
               <button
                 type="button"
                 onClick={() => { setSelectedId(null); setFilters((f) => ({ ...f, districts: [] })); }}
@@ -282,10 +333,11 @@ export function MapView({ apiKey }: MapViewProps) {
                 <X className="w-4 h-4" strokeWidth={2.4} />
               </button>
             </div>
-            <div className="px-5 shrink-0">
+            </div>
+            <div className={cn("px-5 shrink-0", sheetCollapsed && "invisible")}>
               <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
             </div>
-            <div className="flex-1 min-h-0">
+            <div className={cn("flex-1 min-h-0", sheetCollapsed && "invisible")}>
               <MapRestaurantList
                 restaurants={restaurants as Restaurant[]}
                 selectedId={selectedId}
