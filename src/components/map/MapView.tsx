@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { APIProvider } from "@vis.gl/react-google-maps";
-import { SlidersHorizontal, TriangleAlert, UtensilsCrossed, Search } from "lucide-react";
+import { SlidersHorizontal, TriangleAlert, UtensilsCrossed, Search, ChevronLeft, X } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/lib/i18n";
@@ -15,7 +15,8 @@ import { QuickChips } from "@/components/discover/QuickChips";
 import { cn } from "@/lib/utils";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
-import { districtToRegion } from "@/lib/district-zh";
+import { districtToRegion, districtZh, REGION_COLORS, type Region } from "@/lib/district-zh";
+import { MapAreaBar } from "./MapAreaBar";
 import { getPersistedMapFilters, setPersistedMapFilters } from "@/lib/mapFilters";
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import type { Restaurant } from "@/shared/types/restaurant";
@@ -31,7 +32,8 @@ export function MapView({ apiKey }: MapViewProps) {
   // PageShell header = h-11 (44px) content + top safe-area inset
   // PageShell header = h-14 (56px) + top safe-area inset
   const HEADER_PX = 56 + useSafeAreaTop();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const zh = lang === "zh-TW";
   const location = useLocation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ target: { lat: number; lng: number }; token: number } | null>(null);
@@ -119,12 +121,11 @@ export function MapView({ apiKey }: MapViewProps) {
   }, [availableColors]);
 
   // Zoom map to bounding box of filtered region; zoom out when region cleared
-  const hasColorFilter = filters.noColor || filters.includeColors.length > 0 || filters.excludeColors.length > 0;
   const targetBounds = useMemo(() => {
-    const source = filters.region || filters.districts.length > 0 || hasColorFilter
-      ? restaurants
-      : null; // no region/district/color filter → don't override map position
-    if (!source || source.length === 0) return null;
+    // Always fit what's shown: all pins on the full map, then the region,
+    // then the district, so stepping back out zooms back out too.
+    const source = restaurants;
+    if (source.length === 0) return null;
     const lats = source.map((r) => parseFloat(r.lat!));
     const lngs = source.map((r) => parseFloat(r.lng!));
     return {
@@ -133,7 +134,41 @@ export function MapView({ apiKey }: MapViewProps) {
       east: Math.max(...lngs),
       west: Math.min(...lngs),
     };
-  }, [filters.region, filters.districts, hasColorFilter, restaurants]);
+  }, [restaurants]);
+
+  // Drill-down: full map → region → district(s) → list.
+  const listOpen = filters.districts.length > 0;
+  const regionCounts = useMemo(() => {
+    const counts = new Map<Region, number>();
+    for (const r of allRestaurants) {
+      const region = districtToRegion(r.district);
+      if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
+    }
+    return counts;
+  }, [allRestaurants]);
+  const pickRegion = useCallback((region: Region | null) => {
+    setSelectedId(null);
+    setFilters((f) => ({ ...f, region: region ?? "", districts: [] }));
+  }, []);
+  const pickDistrict = useCallback((district: string) => {
+    setFilters((f) => ({ ...f, districts: [district] }));
+  }, []);
+  // A pin tap jumps straight to that restaurant's district and opens the list.
+  const selectFromPin = useCallback((id: string | null) => {
+    setSelectedId(id);
+    if (!id) return;
+    const r = allRestaurants.find((x) => x.id === id);
+    const region = districtToRegion(r?.district);
+    if (r?.district && region)
+      setFilters((f) =>
+        f.region === region && f.districts.includes(r.district!) ? f : { ...f, region, districts: [r.district!] }
+      );
+  }, [allRestaurants]);
+  const listTitle =
+    filters.districts.length === 1
+      ? (zh ? districtZh(filters.districts[0]) ?? filters.districts[0]! : filters.districts[0]!)
+      : t("map_districts_count").replace("{n}", String(filters.districts.length));
+  const listTitleClass = filters.region ? REGION_COLORS[filters.region as Region]?.text ?? "" : "";
 
   // Selecting from the list also pans the map to it — a pin tap is already
   // on screen, so that path just sets selectedId without a pan.
@@ -209,19 +244,37 @@ export function MapView({ apiKey }: MapViewProps) {
             <RestaurantMap
               restaurants={restaurants}
               selectedId={selectedId}
-              onSelect={setSelectedId}
+              onSelect={selectFromPin}
               targetBounds={targetBounds}
               focusRequest={focusRequest}
               onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
             />
           </div>
 
-          {/* Nearby list: a glass sheet over the lower part of the map */}
-          <div className="glass-sheet absolute inset-x-2 bottom-0 h-[56%] rounded-t-[28px] flex flex-col overflow-hidden">
+          {/* District list: slides up once a district is picked */}
+          {listOpen && (
+          <div className="glass-sheet absolute inset-x-2 bottom-0 h-[56%] rounded-t-[28px] flex flex-col overflow-hidden motion-safe:animate-[sheet-up_200ms_ease-out]">
             <div aria-hidden="true" className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-[#D3C5A8] shrink-0" />
-            <div className="px-5 pt-1.5 pb-1 flex items-baseline justify-between shrink-0">
-              <h2 className="text-lg font-bold">{t("chip_nearby")}</h2>
-              <span className="text-xs text-muted-foreground">{restaurants.length}</span>
+            <div className="pl-2 pr-3 pt-1 pb-1 flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                onClick={() => { setSelectedId(null); setFilters((f) => ({ ...f, districts: [] })); }}
+                aria-label={t("back")}
+                className="w-10 h-10 rounded-full flex items-center justify-center text-primary"
+              >
+                <ChevronLeft className="w-6 h-6" strokeWidth={2.4} />
+              </button>
+              <h2 className={cn("flex-1 truncate text-lg font-bold", listTitleClass)}>
+                {listTitle} <span className="text-sm font-medium text-muted-foreground">· {restaurants.length}</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => pickRegion(null)}
+                aria-label={t("map_all_regions")}
+                className="glass w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground"
+              >
+                <X className="w-4 h-4" strokeWidth={2.4} />
+              </button>
             </div>
             <div className="px-5 shrink-0">
               <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
@@ -234,6 +287,7 @@ export function MapView({ apiKey }: MapViewProps) {
               />
             </div>
           </div>
+          )}
         </div>
       </div>
 
@@ -254,6 +308,16 @@ export function MapView({ apiKey }: MapViewProps) {
             districtCounts={districtCounts}
           />
         </>
+      )}
+
+      {!listOpen && (
+        <MapAreaBar
+          region={(filters.region || null) as Region | null}
+          regionCounts={regionCounts}
+          districtCounts={districtCounts}
+          onPickRegion={pickRegion}
+          onPickDistrict={pickDistrict}
+        />
       )}
 
       <GlassCircleButton
