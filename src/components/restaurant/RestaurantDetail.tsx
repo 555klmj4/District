@@ -25,6 +25,9 @@ import type { AppRouter } from "@/server/trpc/router";
 
 type RestaurantDetailOutput = inferRouterOutputs<AppRouter>["restaurants"]["getById"];
 
+// Status bar height plus the extra strip iPhone's blur reaches below it.
+const STATUS_BAR_COVER = "calc(env(safe-area-inset-top, 0px) + 12px)";
+
 const DAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
 
 const DAY_ABBR: Record<string, { en: string; zh: string }> = {
@@ -168,9 +171,19 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [failedPhotos]);
 
+  // A solid bar under the clock and battery, as on Discover: iPhone blurs
+  // whatever sits there (and a little below), so the photo starts under this
+  // bar and scrolls beneath it instead of being smeared by the blur.
+  const statusBar = (
+    <>
+      <div aria-hidden="true" className="fixed inset-x-0 top-0 z-30 bg-background" style={{ height: STATUS_BAR_COVER }} />
+      <div aria-hidden="true" style={{ height: STATUS_BAR_COVER }} />
+    </>
+  );
+
   const backButton = (
     <GlassCircleButton
-      side="left"
+      side="right"
       aria-label={t("back")}
       onClick={() => (window.history.length > 1 ? router.back() : router.push("/discover"))}
     >
@@ -181,8 +194,8 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   if (isLoading) {
     return (
       <div>
-        <div className="pt-safe" />
-        <Skeleton className="mx-2 mt-3 h-[340px] rounded-[28px]" />
+        {statusBar}
+        <Skeleton className="h-[340px] rounded-none" />
         <div className="px-4 space-y-3 pt-4">
           <Skeleton className="h-8 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
@@ -280,11 +293,8 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   return (
     <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Photo gallery */}
-      {/* The photo is an inset rounded card with a gap under the status bar:
-          iPhone blurs whatever sits under (and just below) the clock and
-          battery, so the photo must not touch the top of the screen. */}
-      <div className="pt-safe" />
-      <div className="relative mx-2 mt-3 h-[340px] rounded-[28px] bg-accent overflow-hidden [transform:translateZ(0)]">
+      {statusBar}
+      <div className="relative h-[340px] bg-accent overflow-hidden">
         {photos.length > 0 ? (
           <div
             className="flex h-full overflow-x-auto snap-x snap-mandatory no-scrollbar"
@@ -557,7 +567,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
           <div
             role="menu"
             aria-label={t("action_share")}
-            className="glass-sheet fixed right-4 z-[60] w-60 rounded-[20px] overflow-hidden divide-y divide-border"
+            className="glass-sheet fixed left-4 z-[60] w-60 rounded-[20px] overflow-hidden divide-y divide-border"
             style={{ bottom: "calc(0.75rem + 58px + 10px + env(safe-area-inset-bottom, 0px))" }}
           >
             <button type="button" role="menuitem" onClick={() => shareOrCopy(googleMapsUrl)} className="w-full h-12 px-4 flex items-center gap-3 text-base text-left">
@@ -574,7 +584,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
 
       {backButton}
       <GlassCircleButton
-        side="right"
+        side="left"
         active={shareOpen}
         aria-label={t("action_share")}
         aria-expanded={shareOpen}
