@@ -21,6 +21,11 @@ import { getPersistedMapFilters, setPersistedMapFilters } from "@/lib/mapFilters
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import type { Restaurant } from "@/shared/types/restaurant";
 
+// What covers the bottom of the map: the list sheet (h-[56%]), or the
+// bottom buttons (58px + offset) plus the area bar (48px) and gaps.
+const SHEET_INSET = { fraction: 0.56 };
+const BAR_INSET = { px: 140 };
+
 interface MapViewProps {
   apiKey: string;
 }
@@ -248,6 +253,7 @@ export function MapView({ apiKey }: MapViewProps) {
               targetBounds={targetBounds}
               focusRequest={focusRequest}
               onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
+              bottomInset={listOpen ? SHEET_INSET : BAR_INSET}
             />
           </div>
 

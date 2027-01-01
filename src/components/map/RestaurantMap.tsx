@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useCallback, useEffect, useState } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import {
   Map,
   AdvancedMarker,
@@ -49,6 +49,17 @@ interface RestaurantMapProps {
   targetBounds: LatLngBounds | null;
   focusRequest?: FocusRequest | null;
   onInteractingChange?: (interacting: boolean) => void;
+  // What covers the bottom of the map: a share of its height (the list
+  // sheet) or fixed pixels (the bars). Zooms and pans centre on the visible
+  // part above it.
+  bottomInset?: BottomInset;
+}
+
+export type BottomInset = { px: number } | { fraction: number };
+
+function insetPx(map: { getDiv(): HTMLElement }, inset: BottomInset | undefined): number {
+  if (!inset) return 0;
+  return "px" in inset ? inset.px : Math.round(map.getDiv().clientHeight * inset.fraction);
 }
 
 interface PinMarkerProps {
@@ -272,31 +283,41 @@ function useDoubleTapDragZoom(map: GMap | null) {
 function MapController({
   targetBounds,
   focusRequest,
+  bottomInset,
 }: {
   targetBounds: LatLngBounds | null;
   focusRequest?: FocusRequest | null;
+  bottomInset?: BottomInset;
 }) {
+  const insetRef = useRef(bottomInset);
+  useEffect(() => { insetRef.current = bottomInset; }, [bottomInset]);
   const map = useMap();
   useDoubleTapDragZoom(map);
 
   useEffect(() => {
     if (!map || !targetBounds) return;
-    map.fitBounds(targetBounds, 48);
-  }, [map, targetBounds]);
+    map.fitBounds(targetBounds, { top: 48, left: 48, right: 48, bottom: insetPx(map, insetRef.current) + 48 });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [map, targetBounds, JSON.stringify(bottomInset)]);
 
   // Gently pan to a restaurant selected from an external list (as opposed to
   // a pin tap, which is already on screen) — keyed by `token` so repeated
   // selections of the same restaurant still re-pan.
   useEffect(() => {
     if (!map || !focusRequest) return;
-    map.panTo(focusRequest.target);
+    // Centre the pin in the visible area above the sheet, zoomed in enough
+    // to see the street.
+    if ((map.getZoom() ?? 0) < 16) map.setZoom(16);
+    map.setCenter(focusRequest.target);
+    const inset = insetPx(map, insetRef.current);
+    if (inset) map.panBy(0, Math.round(inset / 2));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [map, focusRequest?.token]);
 
   return null;
 }
 
-export function RestaurantMap({ restaurants, selectedId, onSelect, targetBounds, focusRequest, onInteractingChange }: RestaurantMapProps) {
+export function RestaurantMap({ restaurants, selectedId, onSelect, targetBounds, focusRequest, onInteractingChange, bottomInset }: RestaurantMapProps) {
   const pins = useMemo(
     () =>
       restaurants
@@ -339,7 +360,7 @@ export function RestaurantMap({ restaurants, selectedId, onSelect, targetBounds,
       onDragstart={() => onInteractingChange?.(true)}
       onIdle={() => onInteractingChange?.(false)}
     >
-      <MapController targetBounds={targetBounds} focusRequest={focusRequest} />
+      <MapController targetBounds={targetBounds} focusRequest={focusRequest} bottomInset={bottomInset} />
       <ClusteredMarkers pins={pins} selectedId={selectedId} onSelect={onSelect} />
     </Map>
   );
