@@ -99,7 +99,7 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               autoFocus
-              className="flex-1 min-w-0 bg-transparent text-[17px] text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+              className="flex-1 min-w-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
             />
             {draft && (
               <button
@@ -125,7 +125,7 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
         <div className="px-4 pb-10">
           {trimmed.length >= 2 && (
             <>
-              <h2 className="px-4 pt-3 pb-1.5 text-[13px] font-normal uppercase text-muted-foreground">{t("search_restaurants")}</h2>
+              <h2 className="px-4 pt-3 pb-1.5 text-xs font-normal uppercase text-muted-foreground">{t("search_restaurants")}</h2>
               <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
                 {preview.isFetching ? (
                   <div className="space-y-2 p-2">
@@ -133,9 +133,9 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
                     <Skeleton className="h-12 rounded-md" />
                   </div>
                 ) : preview.isError ? (
-                  <p className="px-4 py-3 text-[15px] text-destructive">{t("search_error")}</p>
+                  <p className="px-4 py-3 text-sm text-destructive">{t("search_error")}</p>
                 ) : preview.data && preview.data.length === 0 ? (
-                  <p className="px-4 py-3 text-[15px] text-muted-foreground">{t("search_no_results")}</p>
+                  <p className="px-4 py-3 text-sm text-muted-foreground">{t("search_no_results")}</p>
                 ) : (
                   preview.data?.map((r) => {
                     const district = zh
@@ -150,11 +150,11 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
                         className="flex items-center gap-3 px-4 py-2.5"
                       >
                         <span className="flex-1 min-w-0">
-                          <span className="block truncate text-[17px] font-semibold">{bilingualName(r.name, r.name_zh)}</span>
-                          {district && <span className="block truncate text-[15px] text-muted-foreground">{district}</span>}
+                          <span className="block truncate text-base font-semibold">{bilingualName(r.name, r.name_zh)}</span>
+                          {district && <span className="block truncate text-sm text-muted-foreground">{district}</span>}
                         </span>
                         {rating != null && (
-                          <span className="flex shrink-0 items-center gap-1 text-[15px] font-semibold">
+                          <span className="flex shrink-0 items-center gap-1 text-sm font-semibold">
                             <Star className="w-3.5 h-3.5 fill-primary text-primary" />
                             {rating}
                           </span>
@@ -169,7 +169,7 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
 
           {recent.length > 0 && (
             <>
-              <div className="px-4 pt-5 pb-1.5 flex justify-between text-[13px]">
+              <div className="px-4 pt-5 pb-1.5 flex justify-between text-xs">
                 <h2 className="font-normal uppercase text-muted-foreground">{t("search_recent")}</h2>
                 <button type="button" onClick={clearRecent} className="text-primary">
                   {t("clear")}
@@ -177,7 +177,7 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
               </div>
               <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
                 {recent.map((q) => (
-                  <button key={q} type="button" onClick={() => submit(q)} className="w-full min-h-11 px-4 flex items-center gap-3 text-left text-[17px]">
+                  <button key={q} type="button" onClick={() => submit(q)} className="w-full min-h-11 px-4 flex items-center gap-3 text-left text-base">
                     <Clock className="w-[18px] h-[18px] text-[#A8988A] shrink-0" strokeWidth={2} />
                     <span className="truncate">{q}</span>
                   </button>
@@ -186,7 +186,7 @@ export function SearchDialog({ value, onSubmit, renderTrigger, triggerContent }:
             </>
           )}
 
-          <p className="px-4 pt-3 text-[13px] leading-[18px] text-muted-foreground">{t("search_hint")}</p>
+          <p className="px-4 pt-3 text-xs leading-[18px] text-muted-foreground">{t("search_hint")}</p>
         </div>
       </DialogContent>
     </Dialog>

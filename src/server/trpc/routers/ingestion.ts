@@ -8,6 +8,7 @@ import type { DB } from "@/server/db";
 import { TAG_COLOR_IDS, type TagColor } from "@/lib/colors";
 import {
   fetchByPlaceId,
+  fetchPhotosByPlaceId,
   searchPlacesByName,
   searchBranchCandidates,
 } from "@/server/ingestion/googlePlaces";
@@ -66,6 +67,59 @@ export const ingestionRouter = router({
         address: placeData.shortFormattedAddress ?? placeData.formattedAddress,
         rating: placeData.rating ?? null,
         already_saved: existing.length > 0,
+      };
+    }),
+
+  // Refreshes the saved Google photo references for the user's restaurants,
+  // a batch at a time (the client loops on nextCursor). Only the photos
+  // field of each Google source row changes.
+  refreshPhotos: authedProcedure
+    .input(z.object({ cursor: z.string().nullish(), limit: z.number().int().min(1).max(20).default(10) }))
+    .mutation(async ({ ctx, input }) => {
+      const { db, userId } = ctx;
+      const rows = await db
+        .select({ id: restaurants.id, placeId: restaurants.google_place_id })
+        .from(restaurants)
+        .where(
+          and(
+            eq(restaurants.user_id, userId),
+            sql`${restaurants.google_place_id} IS NOT NULL`,
+            input.cursor ? sql`${restaurants.id} > ${input.cursor}` : undefined
+          )
+        )
+        .orderBy(restaurants.id)
+        .limit(input.limit);
+
+      let updated = 0;
+      let failed = 0;
+      await Promise.all(
+        rows.map(async (r) => {
+          try {
+            const photos = await fetchPhotosByPlaceId(r.placeId!);
+            await db
+              .update(restaurantSources)
+              .set({
+                raw_data: sql`jsonb_set(coalesce(${restaurantSources.raw_data}, '{}'::jsonb), '{photos}', ${JSON.stringify(photos ?? [])}::jsonb)`,
+                fetched_at: new Date(),
+              })
+              .where(and(eq(restaurantSources.restaurant_id, r.id), eq(restaurantSources.platform, "google")));
+            updated++;
+          } catch {
+            failed++;
+          }
+        })
+      );
+
+      const [{ total }] = await db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(restaurants)
+        .where(and(eq(restaurants.user_id, userId), sql`${restaurants.google_place_id} IS NOT NULL`));
+
+      return {
+        updated,
+        failed,
+        total,
+        nextCursor: rows.length === input.limit ? rows[rows.length - 1]!.id : null,
       };
     }),
 

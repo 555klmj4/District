@@ -16,6 +16,7 @@ import { useTranslation } from "@/lib/i18n";
 import { districtLabelZh, districtToRegion, REGION_COLORS } from "@/lib/district-zh";
 import { getPersistedFilters, setPersistedFilters } from "@/lib/discoverFilters";
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
+import { useHideOnScroll } from "@/client/hooks/useHideOnScroll";
 import { cn } from "@/lib/utils";
 import type { Restaurant } from "@/shared/types/restaurant";
 
@@ -29,7 +30,11 @@ const ESTIMATED_ROW_HEIGHT_PX = 76;
 
 export function DiscoverFeed() {
   // PageShell header = h-14 (56px) content + top safe-area inset
-  const HEADER_PX = 56 + useSafeAreaTop();
+  // The header slides away while scrolling down (same signal as PageShell),
+  // so sticky overlays follow it up to the safe area.
+  const safeTop = useSafeAreaTop();
+  const headerHidden = useHideOnScroll();
+  const HEADER_PX = (headerHidden ? 0 : 56) + safeTop;
   const [filters, setFilters] = useState<FilterState>(() => getPersistedFilters() ?? defaultFilterState());
 
   useEffect(() => {
@@ -235,7 +240,7 @@ export function DiscoverFeed() {
       {query.isLoading && (
         <div
           className="fixed left-0 right-0 z-40 h-0.5 overflow-hidden bg-border"
-          style={{ top: HEADER_PX }}
+          style={{ top: HEADER_PX, transition: "top 200ms" }}
         >
           <div className="loading-bar h-full w-1/3 bg-primary" />
         </div>
@@ -248,7 +253,7 @@ export function DiscoverFeed() {
         return (
           <div
             className="fixed left-0 right-0 z-20 bg-transparent"
-            style={{ top: HEADER_PX }}
+            style={{ top: HEADER_PX, transition: "top 200ms" }}
           >
             {sliced.map(([district, items], i) => {
               const idx = start + i;
@@ -265,7 +270,7 @@ export function DiscoverFeed() {
                     i === sliced.length - 1 && "border-b border-border"
                   )}
                 >
-                  <span className={cn("relative text-[15px] uppercase tracking-[0.3px]", isActive ? "font-bold" : "font-semibold", textClass)}>
+                  <span className={cn("relative text-sm uppercase tracking-[0.3px]", isActive ? "font-bold" : "font-semibold", textClass)}>
                     {zh ? districtLabelZh(district, items) : district}
                   </span>
                 </button>
@@ -283,7 +288,7 @@ export function DiscoverFeed() {
             <button
               type="button"
               className={cn(
-                "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-[17px] text-left",
+                "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-base text-left",
                 filters.search ? "text-foreground" : "text-muted-foreground"
               )}
             />
@@ -317,7 +322,7 @@ export function DiscoverFeed() {
         <div className="pb-4">
           {starredRestaurants.length > 0 && (
             <section className="px-4 pt-3">
-              <h2 className="px-4 pb-1.5 text-[13px] font-semibold uppercase text-muted-foreground">
+              <h2 className="px-4 pb-1.5 text-xs font-semibold uppercase text-muted-foreground">
                 {t("starred_section_title")}
               </h2>
               <div className="rounded-xl overflow-hidden bg-card divide-y divide-border">
@@ -346,10 +351,10 @@ export function DiscoverFeed() {
                   ref={(el) => { headerElsRef.current[index] = el; }}
                   className="px-4 pt-5 pb-1.5 flex items-baseline gap-2"
                 >
-                  <h2 className={cn("text-[15px] font-bold uppercase tracking-[0.3px]", textClass)}>
+                  <h2 className={cn("text-sm font-bold uppercase tracking-[0.3px]", textClass)}>
                     {zh ? districtLabelZh(district, items) : district}
                   </h2>
-                  <span className="text-[13px] text-muted-foreground">{items.length}</span>
+                  <span className="text-xs text-muted-foreground">{items.length}</span>
                 </div>
                 <div
                   className="rounded-xl overflow-hidden bg-card divide-y divide-border"

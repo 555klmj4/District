@@ -157,7 +157,7 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
           <div className="flex items-center gap-2">
             <Link
               href={`/restaurants/${id}`}
-              className="min-w-0 truncate text-[17px] font-semibold leading-snug text-foreground"
+              className="min-w-0 truncate text-base font-semibold leading-snug text-foreground"
             >
               {displayName}
             </Link>
@@ -169,7 +169,7 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
               </span>
             )}
           </div>
-          <div className="text-[15px] text-muted-foreground truncate">
+          <div className="text-sm text-muted-foreground truncate">
             {[displayCuisine, displayDistrict, price_range_str ?? (price_level ? PRICE_LABELS[price_level] : null)]
               .filter(Boolean)
               .join(" · ")}

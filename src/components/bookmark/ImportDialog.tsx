@@ -103,7 +103,7 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
 
   const colourRow = (
     <section>
-      <h3 className="px-4 pb-1.5 pt-4 text-[13px] uppercase text-muted-foreground">{t("import_color_tags")}</h3>
+      <h3 className="px-4 pb-1.5 pt-4 text-xs uppercase text-muted-foreground">{t("import_color_tags")}</h3>
       <div className="rounded-xl bg-card px-3.5 py-3 flex items-center justify-between">
         {TAG_COLORS.map((color) => {
           const active = colors.includes(color.id);
@@ -173,13 +173,13 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
           >
             <X className="w-4 h-4" strokeWidth={3} />
           </DialogClose>
-          <DialogTitle className="text-center text-[17px] font-semibold">{t("add_restaurant")}</DialogTitle>
+          <DialogTitle className="text-center text-base font-semibold">{t("add_restaurant")}</DialogTitle>
           {!branchesFor && mode === "link" ? (
             <button
               type="button"
               onClick={handleImport}
               disabled={!canAdd}
-              className="glass-primary h-11 min-w-11 px-4 rounded-full text-[17px] font-semibold flex items-center justify-center disabled:opacity-40"
+              className="glass-primary h-11 min-w-11 px-4 rounded-full text-base font-semibold flex items-center justify-center disabled:opacity-40"
             >
               {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : t("import_add")}
             </button>
@@ -207,7 +207,7 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                   aria-selected={mode === m}
                   onClick={() => setMode(m)}
                   className={cn(
-                    "h-[30px] rounded-full text-[14px] transition-colors",
+                    "h-[30px] rounded-full text-sm transition-colors",
                     mode === m ? "bg-card font-semibold shadow-[0_2px_6px_rgba(43,26,16,0.12)]" : "text-foreground"
                   )}
                 >
@@ -225,7 +225,7 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                     inputMode="url"
                     placeholder={t("import_placeholder")}
                     aria-label={t("import_tab_link")}
-                    className="flex-1 min-w-0 bg-transparent text-[17px] outline-none placeholder:text-muted-foreground"
+                    className="flex-1 min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
                     value={url}
                     onChange={(e) => setUrl(extractUrl(e.target.value))}
                     onKeyDown={(e) => e.key === "Enter" && canAdd && handleImport()}
@@ -247,17 +247,17 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                         const text = await navigator.clipboard.readText().catch(() => "");
                         if (text) setUrl(extractUrl(text));
                       }}
-                      className="h-8 px-3 rounded-full bg-primary/[0.13] text-primary text-[15px] font-semibold shrink-0"
+                      className="h-8 px-3 rounded-full bg-primary/[0.13] text-primary text-sm font-semibold shrink-0"
                     >
                       {t("import_paste")}
                     </button>
                   )}
                 </div>
-                <p className="px-4 pt-1.5 text-[13px] leading-[18px] text-muted-foreground">{t("import_supported")}</p>
+                <p className="px-4 pt-1.5 text-xs leading-[18px] text-muted-foreground">{t("import_supported")}</p>
 
                 {previewable && (
                   <section>
-                    <h3 className="px-4 pb-1.5 pt-4 text-[13px] uppercase text-muted-foreground">{t("import_found")}</h3>
+                    <h3 className="px-4 pb-1.5 pt-4 text-xs uppercase text-muted-foreground">{t("import_found")}</h3>
                     <div className="rounded-xl bg-card px-4 py-3">
                       {preview.isFetching ? (
                         <div className="space-y-2">
@@ -265,26 +265,26 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                           <Skeleton className="h-4 w-1/2 rounded-md" />
                         </div>
                       ) : preview.isError ? (
-                        <p className="text-[15px] text-destructive">{preview.error.message}</p>
+                        <p className="text-sm text-destructive">{preview.error.message}</p>
                       ) : preview.data ? (
                         <div className="flex items-start gap-3">
                           <div className="flex-1 min-w-0">
-                            <p className="text-[17px] font-semibold leading-snug">
+                            <p className="text-base font-semibold leading-snug">
                               {bilingualName(preview.data.name, preview.data.name_zh)}
                             </p>
-                            <p className="text-[15px] text-muted-foreground truncate">
+                            <p className="text-sm text-muted-foreground truncate">
                               {[preview.data.cuisine, preview.data.district].filter(Boolean).join(" · ")}
                             </p>
-                            <p className="mt-0.5 flex items-center gap-1 text-[13px] text-muted-foreground">
+                            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
                               <MapPin className="w-3.5 h-3.5 shrink-0" />
                               <span className="truncate">{preview.data.address}</span>
                             </p>
                             {preview.data.already_saved && (
-                              <p className="mt-1 text-[13px] font-semibold text-primary">{t("import_already_saved")}</p>
+                              <p className="mt-1 text-xs font-semibold text-primary">{t("import_already_saved")}</p>
                             )}
                           </div>
                           {preview.data.rating != null && (
-                            <span className="flex items-center gap-1 text-[15px] font-semibold shrink-0">
+                            <span className="flex items-center gap-1 text-sm font-semibold shrink-0">
                               <Star className="w-3.5 h-3.5 fill-primary text-primary" />
                               {preview.data.rating.toFixed(1)}
                             </span>
@@ -306,7 +306,7 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                     enterKeyHint="search"
                     placeholder={t("import_search_placeholder")}
                     aria-label={t("import_tab_search")}
-                    className="flex-1 min-w-0 bg-transparent text-[17px] outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+                    className="flex-1 min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     disabled={importByPlaceIdMutation.isPending}
@@ -315,7 +315,7 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
 
                 {trimmedQuery.length >= 2 && (
                   <section>
-                    <h3 className="px-4 pb-1.5 pt-4 text-[13px] uppercase text-muted-foreground">{t("import_results")}</h3>
+                    <h3 className="px-4 pb-1.5 pt-4 text-xs uppercase text-muted-foreground">{t("import_results")}</h3>
                     <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
                       {searchResults.isFetching ? (
                         <div className="space-y-2 p-2">
@@ -324,9 +324,9 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                           <Skeleton className="h-12 rounded-md" />
                         </div>
                       ) : searchResults.isError ? (
-                        <p className="px-4 py-3 text-[15px] text-destructive">{t("import_search_error")}</p>
+                        <p className="px-4 py-3 text-sm text-destructive">{t("import_search_error")}</p>
                       ) : searchResults.data && searchResults.data.length === 0 ? (
-                        <p className="px-4 py-3 text-[15px] text-muted-foreground">{t("import_search_no_results")}</p>
+                        <p className="px-4 py-3 text-sm text-muted-foreground">{t("import_search_no_results")}</p>
                       ) : (
                         searchResults.data?.map((r) => {
                           const isImportingThis = importByPlaceIdMutation.isPending && selectedPlaceId === r.placeId;
@@ -340,8 +340,8 @@ export function ImportDialog({ renderTrigger, iconOnly }: ImportDialogProps = {}
                               className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left", isImportingOther && "opacity-40")}
                             >
                               <span className="flex-1 min-w-0">
-                                <span className="block truncate text-[17px] font-semibold">{bilingualName(r.name, r.name_zh)}</span>
-                                <span className="block truncate text-[15px] text-muted-foreground">
+                                <span className="block truncate text-base font-semibold">{bilingualName(r.name, r.name_zh)}</span>
+                                <span className="block truncate text-sm text-muted-foreground">
                                   {r.rating != null && (
                                     <>
                                       <Star className="inline w-3 h-3 -mt-0.5 mr-0.5 fill-primary text-primary" />

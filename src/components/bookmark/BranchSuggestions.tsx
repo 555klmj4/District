@@ -78,7 +78,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
   if (!branches.data || branches.data.length === 0) {
     return (
       <div className="min-w-0 space-y-3 pt-2">
-        <p className="px-4 text-[15px] text-muted-foreground flex items-center gap-1.5">
+        <p className="px-4 text-sm text-muted-foreground flex items-center gap-1.5">
           <Loader2 className="w-4 h-4 animate-spin" />
           {t("branches_checking")}
         </p>
@@ -87,7 +87,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
           <Skeleton className="h-12 rounded-xl" />
           <Skeleton className="h-12 rounded-xl" />
         </div>
-        <button type="button" onClick={finish} className="glass w-full h-11 rounded-full text-[17px]">
+        <button type="button" onClick={finish} className="glass w-full h-11 rounded-full text-base">
           {t("branches_skip")}
         </button>
       </div>
@@ -125,7 +125,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
 
   return (
     <div className="min-w-0 pt-1">
-      <div className="px-4 pb-1.5 flex items-center justify-between gap-2 text-[13px]">
+      <div className="px-4 pb-1.5 flex items-center justify-between gap-2 text-xs">
         <p className="uppercase text-muted-foreground min-w-0 truncate">
           {t("branches_title")} {restaurantName}
         </p>
@@ -147,7 +147,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
             <section key={region ?? "other"}>
               <h3
                 className={cn(
-                  "px-4 pb-1.5 pt-1 text-[13px] font-bold uppercase tracking-[0.3px]",
+                  "px-4 pb-1.5 pt-1 text-xs font-bold uppercase tracking-[0.3px]",
                   region ? REGION_COLORS[region].text : "text-muted-foreground"
                 )}
               >
@@ -171,14 +171,14 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
                       {checkCircle(on, b.saved)}
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-1.5">
-                          <span className="truncate text-[17px] font-semibold">{bilingualName(b.name, b.name_zh)}</span>
+                          <span className="truncate text-base font-semibold">{bilingualName(b.name, b.name_zh)}</span>
                           {b.saved && (
-                            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">
+                            <span className="shrink-0 rounded-full bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground">
                               {t("branches_saved_label")}
                             </span>
                           )}
                         </span>
-                        <span className="flex min-w-0 items-center gap-1 text-[15px] text-muted-foreground">
+                        <span className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
                           {b.district && (
                             <>
                               <MapPin className="w-3.5 h-3.5 shrink-0" />
@@ -202,7 +202,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
           type="button"
           onClick={finish}
           disabled={isPending}
-          className="glass h-11 rounded-full text-[17px] disabled:opacity-40"
+          className="glass h-11 rounded-full text-base disabled:opacity-40"
         >
           {t("branches_skip")}
         </button>
@@ -210,7 +210,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
           type="button"
           onClick={() => importBranches.mutate({ placeIds: [...selected], colors })}
           disabled={selected.size === 0 || isPending}
-          className="glass-primary h-11 rounded-full text-[17px] font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40"
+          className="glass-primary h-11 rounded-full text-base font-semibold flex items-center justify-center gap-1.5 disabled:opacity-40"
         >
           {isPending && <Loader2 className="w-4 h-4 animate-spin" />}
           {t("branches_add")} ({selected.size})

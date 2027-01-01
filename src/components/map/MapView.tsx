@@ -190,7 +190,7 @@ export function MapView({ apiKey }: MapViewProps) {
               <button
                 type="button"
                 className={cn(
-                  "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-[17px] text-left",
+                  "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-base text-left",
                   filters.search ? "text-foreground" : "text-muted-foreground"
                 )}
               />
@@ -226,8 +226,8 @@ export function MapView({ apiKey }: MapViewProps) {
           <div className="glass-sheet absolute inset-x-2 bottom-0 h-[56%] rounded-t-[28px] flex flex-col overflow-hidden">
             <div aria-hidden="true" className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-[#D3C5A8] shrink-0" />
             <div className="px-5 pt-1.5 pb-1 flex items-baseline justify-between shrink-0">
-              <h2 className="text-[20px] font-bold">{t("chip_nearby")}</h2>
-              <span className="text-[13px] text-muted-foreground">{restaurants.length}</span>
+              <h2 className="text-lg font-bold">{t("chip_nearby")}</h2>
+              <span className="text-xs text-muted-foreground">{restaurants.length}</span>
             </div>
             <div className="flex-1 min-h-0">
               <MapRestaurantList

@@ -37,12 +37,12 @@ export function RecommendationCard({
   return (
     <div className={cn("bg-card rounded-xl overflow-hidden", className)}>
       <Link href={`/restaurants/${r.id}`} className="flex items-start gap-3 px-4 pt-3.5 pb-2">
-        <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground text-[13px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+        <span className="w-7 h-7 rounded-full bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
           {rank}
         </span>
         <span className="flex-1 min-w-0">
           <span className="flex items-center gap-2">
-            <span className="truncate text-[17px] font-semibold">{bilingualName(r.name, r.name_zh)}</span>
+            <span className="truncate text-base font-semibold">{bilingualName(r.name, r.name_zh)}</span>
             {(r.color_tags ?? []).length > 0 && (
               <span className="ml-auto flex gap-[5px] shrink-0">
                 {(r.color_tags ?? []).slice(0, 4).map((c) => (
@@ -51,7 +51,7 @@ export function RecommendationCard({
               </span>
             )}
           </span>
-          <span className="block truncate text-[15px] text-muted-foreground">
+          <span className="block truncate text-sm text-muted-foreground">
             {[
               r.cuisine_primary,
               r.district,
@@ -67,9 +67,9 @@ export function RecommendationCard({
           <span className="mt-1 flex items-center gap-3">
             <RatingBadge aggregate={r.rating_aggregate} compact />
             <StatusIndicator hours={r.hours} isOpenNow={r.is_open_now} />
-            <span className="ml-auto text-[13px] font-semibold text-primary">{(candidate.score * 100).toFixed(0)}%</span>
+            <span className="ml-auto text-xs font-semibold text-primary">{(candidate.score * 100).toFixed(0)}%</span>
           </span>
-          <span className="mt-1 flex gap-3 text-[12px] text-muted-foreground">
+          <span className="mt-1 flex gap-3 text-xs text-muted-foreground">
             <span>Taste {Math.round(breakdown.affinity * 100)}%</span>
             {breakdown.distance < 0.99 && <span>Distance {Math.round(breakdown.distance * 100)}%</span>}
             <span>Rating {Math.round(breakdown.rating * 100)}%</span>

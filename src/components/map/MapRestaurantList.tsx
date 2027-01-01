@@ -53,10 +53,10 @@ export function MapRestaurantList({ restaurants, selectedId, onSelect }: MapRest
         return (
           <section key={district}>
             <div className="px-3 pt-3 pb-1.5 flex items-baseline gap-2">
-              <h3 className={cn("text-[15px] font-bold uppercase tracking-[0.3px]", textClass)}>
+              <h3 className={cn("text-sm font-bold uppercase tracking-[0.3px]", textClass)}>
                 {zh ? districtLabelZh(district, items) : district}
               </h3>
-              <span className="text-[13px] text-muted-foreground">{items.length}</span>
+              <span className="text-xs text-muted-foreground">{items.length}</span>
             </div>
             <div className="rounded-xl overflow-hidden bg-card divide-y divide-border">
               {items.map((r) => (
