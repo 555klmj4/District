@@ -10,9 +10,10 @@ import type { Restaurant } from "@/shared/types/restaurant";
 interface MapRestaurantListProps {
   restaurants: Restaurant[];
   selectedId: string | null;
+  onSelect: (id: string) => void;
 }
 
-export function MapRestaurantList({ restaurants, selectedId }: MapRestaurantListProps) {
+export function MapRestaurantList({ restaurants, selectedId, onSelect }: MapRestaurantListProps) {
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
   const itemRefs = useRef<Map<string, HTMLDivElement>>(new Map());
@@ -66,7 +67,7 @@ export function MapRestaurantList({ restaurants, selectedId }: MapRestaurantList
                     else itemRefs.current.delete(r.id);
                   }}
                 >
-                  <RestaurantCard restaurant={r} isSelected={selectedId === r.id} navigateOnClick showDistrict={false} />
+                  <RestaurantCard restaurant={r} isSelected={selectedId === r.id} onSelect={onSelect} openOnSecondTap showDistrict={false} />
                 </div>
               ))}
             </div>

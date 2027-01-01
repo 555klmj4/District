@@ -32,11 +32,14 @@ interface RestaurantCardProps {
   isSelected?: boolean;
   onSelect?: (id: string) => void;
   navigateOnClick?: boolean;
+  // Map list: the first tap selects (shows the pin), tapping the selected
+  // row again opens the restaurant. The name is plain text, not a link.
+  openOnSecondTap?: boolean;
   // Off inside district-grouped lists, where the section header already names it.
   showDistrict?: boolean;
 }
 
-export const RestaurantCard = memo(function RestaurantCard({ restaurant, className, isSelected, onSelect, navigateOnClick, showDistrict = true }: RestaurantCardProps) {
+export const RestaurantCard = memo(function RestaurantCard({ restaurant, className, isSelected, onSelect, navigateOnClick, openOnSecondTap, showDistrict = true }: RestaurantCardProps) {
   const router = useRouter();
   const { lang, t } = useTranslation();
   const zh = lang === "zh-TW";
@@ -113,6 +116,11 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
       <div
         className={cn("flex flex-col", isSelected ? "bg-accent" : "bg-card")}
         onClick={() => {
+          if (openOnSecondTap) {
+            if (isSelected) router.push(`/restaurants/${id}`);
+            else onSelect?.(id);
+            return;
+          }
           // Start navigating first, so nothing onSelect triggers can hold it up.
           if (navigateOnClick) router.push(`/restaurants/${id}`);
           onSelect?.(id);
@@ -129,12 +137,18 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <Link
-              href={`/restaurants/${id}`}
-              className="min-w-0 truncate text-base font-semibold leading-snug text-foreground"
-            >
-              {displayName}
-            </Link>
+            {openOnSecondTap ? (
+              <span className="min-w-0 truncate text-base font-semibold leading-snug text-foreground">
+                {displayName}
+              </span>
+            ) : (
+              <Link
+                href={`/restaurants/${id}`}
+                className="min-w-0 truncate text-base font-semibold leading-snug text-foreground"
+              >
+                {displayName}
+              </Link>
+            )}
           </div>
           <div className="text-sm text-muted-foreground truncate">
             {[displayCuisine, displayDistrict, price_range_str ?? (price_level ? PRICE_LABELS[price_level] : null)]
