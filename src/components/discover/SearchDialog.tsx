@@ -15,8 +15,8 @@ import { trpc } from "@/client/trpc";
 import { hasChinese, bilingualName } from "@/lib/restaurant-name";
 
 // Stacks the floating search button directly above the filter button
-// (GlassCircleButton: 1rem from the bottom, 3.5rem tall) with a 0.75rem gap.
-export const SEARCH_BUTTON_BOTTOM = "calc(5.25rem + env(safe-area-inset-bottom, 0px))";
+// (GlassCircleButton: 0.75rem from the bottom, 58px tall) with a 12px gap.
+export const SEARCH_BUTTON_BOTTOM = "calc(82px + env(safe-area-inset-bottom, 0px))";
 
 interface SearchDialogProps {
   value: string;

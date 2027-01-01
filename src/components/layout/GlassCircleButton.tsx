@@ -1,27 +1,32 @@
 "use client";
 import type { ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "@/lib/utils";
+import { useHideOnScroll } from "@/client/hooks/useHideOnScroll";
+import { BOTTOM_BAR_OFFSET } from "./BottomNav";
 
 interface GlassCircleButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   side: "left" | "right";
   active?: boolean;
+  variant?: "glass" | "primary";
+  // Bottom offset override, e.g. to stack a second button above this one.
+  bottom?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
-export function GlassCircleButton({ side, active, className, ref, ...props }: GlassCircleButtonProps) {
+export function GlassCircleButton({ side, active, variant = "glass", bottom, className, style, ref, ...props }: GlassCircleButtonProps) {
+  const hidden = useHideOnScroll();
   return (
     <button
       ref={ref}
       type="button"
-      style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+      style={{ bottom: bottom ?? BOTTOM_BAR_OFFSET, ...style }}
       className={cn(
-        "fixed z-50 w-14 h-14 rounded-full flex items-center justify-center transition-all",
-        "bg-white/35 backdrop-blur-2xl backdrop-saturate-150 border border-white/50",
-        "shadow-[0_8px_32px_oklch(0_0_0/0.14),0_1px_0_oklch(1_0_0/0.6)_inset,0_-1px_0_oklch(0_0_0/0.04)_inset]",
-        side === "left" ? "left-6" : "right-6",
-        active
-          ? "bg-white/70 text-primary shadow-[0_1px_2px_oklch(0_0_0/0.08),0_1px_0_oklch(1_0_0/0.8)_inset]"
-          : "text-muted-foreground hover:text-foreground hover:bg-white/50",
+        "fixed z-50 w-[58px] h-[58px] rounded-full flex items-center justify-center motion-safe:transition-transform motion-safe:duration-200",
+        side === "left" ? "left-4" : "right-4",
+        variant === "primary"
+          ? "glass-primary"
+          : cn("glass", active ? "text-primary bg-primary/[0.13]" : "text-foreground"),
+        hidden && "translate-y-[calc(100%+6rem)]",
         className
       )}
       {...props}

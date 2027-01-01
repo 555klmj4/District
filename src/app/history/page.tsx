@@ -1,10 +1,5 @@
-import { PageShell } from "@/components/layout/PageShell";
-import { ActivityFeed } from "@/components/activity/ActivityFeed";
+import { redirect } from "next/navigation";
 
 export default function HistoryPage() {
-  return (
-    <PageShell>
-      <ActivityFeed />
-    </PageShell>
-  );
+  redirect("/more");
 }

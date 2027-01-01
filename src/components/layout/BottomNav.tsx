@@ -4,49 +4,46 @@ import { usePathname } from "next/navigation";
 import { List, Sparkles, Map } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
+import { useAiEnabled } from "@/client/hooks/useAiEnabled";
+import { useHideOnScroll } from "@/client/hooks/useHideOnScroll";
+
+export const BOTTOM_BAR_OFFSET = "calc(0.75rem + env(safe-area-inset-bottom, 0px))";
 
 export function BottomNav() {
   const pathname = usePathname();
   const { t } = useTranslation();
+  const [aiEnabled] = useAiEnabled();
+  const hidden = useHideOnScroll();
 
-  const NAV_ITEMS = [
-    { href: "/discover",   labelKey: "nav_discover" as const, icon: List },
-    { href: "/recommend",  labelKey: "nav_ai_pick"  as const, icon: Sparkles },
-    { href: "/map",        labelKey: "nav_map"      as const, icon: Map },
+  const items = [
+    { href: "/discover", labelKey: "nav_discover" as const, icon: List },
+    ...(aiEnabled ? [{ href: "/recommend", labelKey: "nav_ai_pick" as const, icon: Sparkles }] : []),
+    { href: "/map", labelKey: "nav_map" as const, icon: Map },
   ];
 
   return (
     <nav
-      className="fixed inset-x-0 z-50 flex justify-center px-6 pointer-events-none"
-      style={{ bottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}
+      className={cn(
+        "fixed inset-x-0 z-50 flex justify-center pointer-events-none motion-safe:transition-transform motion-safe:duration-200",
+        hidden && "translate-y-[calc(100%+3rem)]"
+      )}
+      style={{ bottom: BOTTOM_BAR_OFFSET }}
     >
-      <div
-        className={cn(
-          "flex items-center gap-1 p-1.5 rounded-full pointer-events-auto",
-          "bg-white/35 backdrop-blur-2xl backdrop-saturate-150",
-          "border border-white/50",
-          "shadow-[0_8px_32px_oklch(0_0_0/0.14),0_1px_0_oklch(1_0_0/0.6)_inset,0_-1px_0_oklch(0_0_0/0.04)_inset]"
-        )}
-      >
-        {NAV_ITEMS.map(({ href, labelKey, icon: Icon }) => {
+      <div className="glass flex items-center gap-0.5 h-[58px] px-1.5 rounded-full pointer-events-auto">
+        {items.map(({ href, labelKey, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + "/");
-          const label = t(labelKey);
           return (
             <Link
               key={href}
               href={href}
-              aria-label={label}
+              aria-label={t(labelKey)}
+              aria-current={active ? "page" : undefined}
               className={cn(
-                "flex items-center justify-center w-14 h-11 rounded-full transition-all",
-                active
-                  ? "bg-white/70 shadow-[0_1px_2px_oklch(0_0_0/0.08),0_1px_0_oklch(1_0_0/0.8)_inset] text-primary"
-                  : "text-muted-foreground hover:text-foreground hover:bg-white/25"
+                "flex items-center justify-center w-[62px] h-[46px] rounded-full transition-colors",
+                active ? "bg-primary/[0.13] text-primary" : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Icon
-                className={cn("w-5 h-5 transition-transform", active && "scale-105")}
-                strokeWidth={active ? 2.25 : 1.75}
-              />
+              <Icon className="w-6 h-6" strokeWidth={active ? 2.2 : 1.8} />
             </Link>
           );
         })}
