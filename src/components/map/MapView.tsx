@@ -202,7 +202,6 @@ export function MapView({ apiKey }: MapViewProps) {
               </>
             }
           />
-          <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
         </div>
 
         <div className="relative flex-1 min-h-0">
@@ -223,6 +222,9 @@ export function MapView({ apiKey }: MapViewProps) {
             <div className="px-5 pt-1.5 pb-1 flex items-baseline justify-between shrink-0">
               <h2 className="text-lg font-bold">{t("chip_nearby")}</h2>
               <span className="text-xs text-muted-foreground">{restaurants.length}</span>
+            </div>
+            <div className="px-5 shrink-0">
+              <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
             </div>
             <div className="flex-1 min-h-0">
               <MapRestaurantList

@@ -10,13 +10,16 @@ interface QuickChipsProps {
   onChange: (update: (f: FilterState) => FilterState) => void;
   // Colours used by at least one restaurant; only these are shown.
   availableColors: Set<string>;
+  // "inline": a plain scrolling row (Map's Nearby sheet header).
+  // "capsule": a floating glass pill (Discover, above the bottom buttons).
+  variant?: "inline" | "capsule";
 }
 
 // Quick colour-tag filter under the search field, shared by Discover and Map.
 // Tap a colour to show only restaurants with it (several colours = any of
 // them), tap again to drop it. Excluding a colour stays in the Filters sheet;
 // tapping an excluded colour here just clears the exclusion.
-export function QuickChips({ filters, onChange, availableColors }: QuickChipsProps) {
+export function QuickChips({ filters, onChange, availableColors, variant = "inline" }: QuickChipsProps) {
   const { t } = useTranslation();
   const colors = TAG_COLORS.filter((c) => availableColors.has(c.id));
   const none = filters.includeColors.length === 0 && filters.excludeColors.length === 0 && !filters.noColor;
@@ -34,7 +37,12 @@ export function QuickChips({ filters, onChange, availableColors }: QuickChipsPro
     <div
       role="group"
       aria-label={t("filter_colour_tags")}
-      className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1 pb-8 -mb-7"
+      className={cn(
+        "flex items-center gap-2.5 overflow-x-auto no-scrollbar",
+        variant === "capsule"
+          ? "glass rounded-full p-1.5 max-w-full pointer-events-auto"
+          : "-mx-5 px-5 pt-1 pb-3"
+      )}
     >
       <button
         type="button"

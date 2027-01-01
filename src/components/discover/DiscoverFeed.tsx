@@ -6,6 +6,7 @@ import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
 import { FilterSheet, defaultFilterState, type FilterState } from "./FilterBar";
 import { SearchDialog } from "./SearchDialog";
 import { QuickChips } from "./QuickChips";
+import { BOTTOM_BAR_OFFSET } from "@/components/layout/BottomNav";
 import { LocationPrompt } from "./LocationPrompt";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
@@ -300,7 +301,6 @@ export function DiscoverFeed() {
             </>
           }
         />
-        <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
       </div>
 
       {query.isLoading ? (
@@ -412,6 +412,19 @@ export function DiscoverFeed() {
       >
         <SlidersHorizontal className="w-5 h-5" />
       </GlassCircleButton>
+
+      {/* Colour filter: a glass capsule just above the bottom buttons, so it
+          is within thumb reach anywhere in the list. Hides with them. */}
+      <div
+        className={cn(
+          "fixed inset-x-0 z-50 flex justify-center px-4 pointer-events-none motion-safe:transition-transform motion-safe:duration-200",
+          headerHidden && "translate-y-[calc(100%+8rem)]"
+        )}
+        style={{ bottom: `calc(${BOTTOM_BAR_OFFSET} + 58px + 10px)` }}
+      >
+        <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} variant="capsule" />
+      </div>
+      <div aria-hidden="true" className="h-14" />
 
       <ImportDialog
         iconOnly
