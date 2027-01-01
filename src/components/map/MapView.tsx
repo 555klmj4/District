@@ -1,7 +1,7 @@
 "use client";
 import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { APIProvider } from "@vis.gl/react-google-maps";
-import { SlidersHorizontal, TriangleAlert, UtensilsCrossed } from "lucide-react";
+import { SlidersHorizontal, TriangleAlert, UtensilsCrossed, Search } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/lib/i18n";
@@ -11,9 +11,8 @@ import { RestaurantMap } from "./RestaurantMap";
 import { MapRestaurantList } from "./MapRestaurantList";
 import { FilterSheet, defaultFilterState, type FilterState } from "@/components/discover/FilterBar";
 import { SearchDialog } from "@/components/discover/SearchDialog";
-
-// Stacks the search circle above the filter circle (58px, 0.75rem up) with a 12px gap.
-const SEARCH_BUTTON_BOTTOM = "calc(0.75rem + 58px + 12px + env(safe-area-inset-bottom, 0px))";
+import { QuickChips } from "@/components/discover/QuickChips";
+import { cn } from "@/lib/utils";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
 import { districtToRegion } from "@/lib/district-zh";
@@ -27,11 +26,11 @@ interface MapViewProps {
 
 // Map gets the smaller share so the restaurant list below it has room to be
 // useful; tune here if the split feels off in practice.
-const MAP_HEIGHT_RATIO = 0.42;
 
 export function MapView({ apiKey }: MapViewProps) {
   // PageShell header = h-11 (44px) content + top safe-area inset
-  const HEADER_PX = 44 + useSafeAreaTop();
+  // PageShell header = h-14 (56px) + top safe-area inset
+  const HEADER_PX = 56 + useSafeAreaTop();
   const { t } = useTranslation();
   const location = useLocation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -180,30 +179,65 @@ export function MapView({ apiKey }: MapViewProps) {
     );
   }
 
-  const availableHeightCss = `calc(100dvh - ${HEADER_PX}px)`;
-
   return (
     <APIProvider apiKey={apiKey}>
-      <div
-        className="relative"
-        style={{ height: `calc(${availableHeightCss} * ${MAP_HEIGHT_RATIO})` }}
-      >
-        <RestaurantMap
-          restaurants={restaurants}
-          selectedId={selectedId}
-          onSelect={setSelectedId}
-          targetBounds={targetBounds}
-          focusRequest={focusRequest}
-          onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
-        />
-      </div>
+      <div className="flex flex-col" style={{ height: `calc(100dvh - ${HEADER_PX}px)` }}>
+        <div className="px-4 pt-1 pb-2 space-y-2 shrink-0">
+          <SearchDialog
+            value={filters.search}
+            onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
+            renderTrigger={
+              <button
+                type="button"
+                className={cn(
+                  "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-[17px] text-left",
+                  filters.search ? "text-foreground" : "text-muted-foreground"
+                )}
+              />
+            }
+            triggerContent={
+              <>
+                <Search className="w-[18px] h-[18px] shrink-0" strokeWidth={2.2} />
+                <span className="truncate">{filters.search || t("search_placeholder")}</span>
+              </>
+            }
+          />
+          <QuickChips
+            filters={filters}
+            onChange={setFilters}
+            hasLocation={location.lat != null}
+            onRequestLocation={location.request}
+          />
+        </div>
 
-      <div style={{ height: `calc(${availableHeightCss} * ${1 - MAP_HEIGHT_RATIO})` }}>
-        <MapRestaurantList
-          restaurants={restaurants as Restaurant[]}
-          selectedId={selectedId}
-          onSelect={selectFromList}
-        />
+        <div className="relative flex-1 min-h-0">
+          <div className="absolute inset-0">
+            <RestaurantMap
+              restaurants={restaurants}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              targetBounds={targetBounds}
+              focusRequest={focusRequest}
+              onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
+            />
+          </div>
+
+          {/* Nearby list: a glass sheet over the lower part of the map */}
+          <div className="glass-sheet absolute inset-x-2 bottom-0 h-[56%] rounded-t-[28px] flex flex-col overflow-hidden">
+            <div aria-hidden="true" className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-[#D3C5A8] shrink-0" />
+            <div className="px-5 pt-1.5 pb-1 flex items-baseline justify-between shrink-0">
+              <h2 className="text-[20px] font-bold">{t("chip_nearby")}</h2>
+              <span className="text-[13px] text-muted-foreground">{restaurants.length}</span>
+            </div>
+            <div className="flex-1 min-h-0">
+              <MapRestaurantList
+                restaurants={restaurants as Restaurant[]}
+                selectedId={selectedId}
+                onSelect={selectFromList}
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       {filterPanelOpen && (
@@ -223,21 +257,6 @@ export function MapView({ apiKey }: MapViewProps) {
             districtCounts={districtCounts}
           />
         </>
-      )}
-
-      {!filterPanelOpen && (
-        <SearchDialog
-          value={filters.search}
-          onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
-          renderTrigger={
-            <GlassCircleButton
-              side="left"
-              active={!!filters.search}
-              aria-label={t("search_title")}
-              bottom={SEARCH_BUTTON_BOTTOM}
-            />
-          }
-        />
       )}
 
       <GlassCircleButton

@@ -6,9 +6,7 @@ export default function RecommendPage() {
   return (
     <PageShell titleKey="nav_ai_pick">
       <AiPickGate>
-        <div className="pt-4">
-          <RecommendationChat />
-        </div>
+        <RecommendationChat />
       </AiPickGate>
     </PageShell>
   );

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { Check } from "lucide-react";
 import { trpc } from "@/client/trpc";
 import { TAG_COLORS, sortColorTags } from "@/lib/colors";
 import type { TagColor } from "@/lib/colors";
@@ -45,7 +46,7 @@ export function ColorPicker({ restaurantId, activeTags, className }: ColorPicker
   });
 
   return (
-    <div className={cn("flex gap-2 items-center", className)}>
+    <div className={cn("flex items-center justify-between", className)}>
       {TAG_COLORS.map((color) => {
         const active = optimisticTags.includes(color.id);
         return (
@@ -56,14 +57,16 @@ export function ColorPicker({ restaurantId, activeTags, className }: ColorPicker
               e.stopPropagation();
               toggle.mutate({ restaurant_id: restaurantId, color: color.id as TagColor });
             }}
-            className={cn(
-              "w-5 h-5 rounded-full transition-all touch-manipulation shrink-0",
-              active ? "ring-2 ring-white ring-offset-1 ring-offset-background" : "opacity-30 hover:opacity-70 active:opacity-90"
-            )}
-            style={{ backgroundColor: color.hex }}
+            className="w-8 h-8 rounded-full flex items-center justify-center touch-manipulation shrink-0"
+            style={{
+              backgroundColor: color.hex,
+              boxShadow: active ? `0 0 0 2px var(--card), 0 0 0 4px ${color.hex}` : undefined,
+            }}
             aria-label={color.id}
             aria-pressed={active}
-          />
+          >
+            {active && <Check className="w-4 h-4 text-white" strokeWidth={3.5} />}
+          </button>
         );
       })}
     </div>
