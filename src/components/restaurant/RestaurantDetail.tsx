@@ -306,7 +306,6 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
             <UtensilsCrossed className="w-12 h-12 text-primary/40" />
           </div>
         )}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/25 to-transparent" />
 
         <div className="absolute right-4 flex gap-2.5" style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
           <button
