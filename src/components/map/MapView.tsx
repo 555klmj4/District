@@ -44,8 +44,6 @@ export function MapView({ apiKey }: MapViewProps) {
   const zh = lang === "zh-TW";
   const location = useLocation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [focusRequest, setFocusRequest] = useState<{ target: { lat: number; lng: number }; token: number } | null>(null);
-  const focusTokenRef = useRef(0);
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const filterPanelRef = useRef<HTMLDivElement>(null);
   const closeFilterPanel = useCallback(() => setFilterPanelOpen(false), []);
@@ -208,16 +206,6 @@ export function MapView({ apiKey }: MapViewProps) {
       : t("map_districts_count").replace("{n}", String(filters.districts.length));
   const listTitleClass = filters.region ? REGION_COLORS[filters.region as Region]?.text ?? "" : "";
 
-  // Selecting from the list also pans the map to it — a pin tap is already
-  // on screen, so that path just sets selectedId without a pan.
-  const selectFromList = useCallback((id: string) => {
-    setSelectedId(id);
-    const r = restaurants.find((x) => x.id === id);
-    if (r?.lat && r?.lng) {
-      focusTokenRef.current += 1;
-      setFocusRequest({ target: { lat: parseFloat(r.lat), lng: parseFloat(r.lng) }, token: focusTokenRef.current });
-    }
-  }, [restaurants]);
 
   if (query.isLoading) {
     return (
@@ -284,7 +272,6 @@ export function MapView({ apiKey }: MapViewProps) {
               selectedId={selectedId}
               onSelect={selectFromPin}
               targetBounds={targetBounds}
-              focusRequest={focusRequest}
               onInteractingChange={(interacting) => { if (interacting) setFilterPanelOpen(false); }}
               bottomInset={listOpen && !sheetCollapsed ? SHEET_INSET : BAR_INSET}
             />
@@ -341,7 +328,6 @@ export function MapView({ apiKey }: MapViewProps) {
               <MapRestaurantList
                 restaurants={restaurants as Restaurant[]}
                 selectedId={selectedId}
-                onSelect={selectFromList}
               />
             </div>
           </div>

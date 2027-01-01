@@ -113,8 +113,9 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
       <div
         className={cn("flex flex-col", isSelected ? "bg-accent" : "bg-card")}
         onClick={() => {
-          onSelect?.(id);
+          // Start navigating first, so nothing onSelect triggers can hold it up.
           if (navigateOnClick) router.push(`/restaurants/${id}`);
+          onSelect?.(id);
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
