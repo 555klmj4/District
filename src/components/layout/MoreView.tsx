@@ -76,7 +76,7 @@ export function MoreView() {
   return (
     <div className="min-h-dvh pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       <header className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl pt-safe">
-        <h1 className="h-14 flex items-center justify-center text-base font-semibold tracking-tight">
+        <h1 className="h-14 flex items-center justify-center text-lg font-semibold tracking-tight">
           {t("more_title")}
         </h1>
       </header>

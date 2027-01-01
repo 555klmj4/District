@@ -53,7 +53,7 @@ export function PageShell({
           >
             <Ellipsis className="w-5 h-5" strokeWidth={2.2} />
           </Link>
-          <h1 className="text-center text-base font-semibold tracking-tight truncate">
+          <h1 className="text-center text-lg font-semibold tracking-tight truncate">
             {t(titleKey)}
           </h1>
           <span aria-hidden="true" />
