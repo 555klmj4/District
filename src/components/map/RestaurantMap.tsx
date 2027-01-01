@@ -74,39 +74,38 @@ const PIN_RED_DARK = "#6B3F00";
 // Tag colours light enough to need a dark glyph for contrast.
 const LIGHT_PIN_TAGS = new Set(["yellow"]);
 
-// The selected restaurant: a large pin with a white outline and its name on
-// a label underneath, drawn above every other pin and never clustered.
+// The selected restaurant: the usual pin, larger, with an accent ring that
+// pulses out from its tip. Drawn above every other pin and never clustered.
 function SelectedPinMarker({ restaurant: r, onSelect }: { restaurant: GeoPin; onSelect: (id: string | null) => void }) {
   const pinColor = r.color_tags?.[0] ? colorHex(r.color_tags[0]) : PIN_RED;
-  const dark = r.color_tags?.[0] && LIGHT_PIN_TAGS.has(r.color_tags[0]);
   return (
     <AdvancedMarker
       position={{ lat: r.latNum, lng: r.lngNum }}
       onClick={() => onSelect(null)}
       zIndex={1000}
-      // Anchor at the pin's tip so it points at the restaurant.
-      anchorLeft="-50%"
-      anchorTop="-56px"
+      title={r.name}
     >
-      <div className="flex flex-col items-center pointer-events-auto">
-        <svg width="44" height="56" viewBox="0 0 44 56" aria-hidden="true" className="drop-shadow-[0_6px_10px_rgba(43,26,16,0.45)]">
+      <div className="relative flex flex-col items-center">
+        <span
+          aria-hidden="true"
+          className="absolute left-[calc(50%-28px)] -bottom-7 w-14 h-14 rounded-full motion-safe:animate-[pin-pulse_1.6s_ease-out_infinite]"
+          style={{ backgroundColor: `${pinColor}55`, boxShadow: `0 0 0 2px ${pinColor}` }}
+        />
+        <svg width="40" height="52" viewBox="0 0 44 56" aria-hidden="true" className="relative drop-shadow-[0_4px_8px_rgba(43,26,16,0.4)]">
           <path
             d="M22 54c0 0 19-19.6 19-32.5C41 10.3 32.5 2 22 2S3 10.3 3 21.5C3 34.4 22 54 22 54z"
             fill={pinColor}
             stroke="#FFFFFF"
             strokeWidth="3"
           />
-          <circle cx="22" cy="21" r="7" fill={dark ? "#2B1A10" : "#FFFFFF"} />
+          <circle cx="22" cy="21" r="7" fill={r.color_tags?.[0] && LIGHT_PIN_TAGS.has(r.color_tags[0]) ? "#2B1A10" : "#FFFFFF"} />
         </svg>
-        <span className="glass mt-1 max-w-[180px] truncate rounded-full px-2.5 py-0.5 text-sm font-semibold text-foreground">
-          {r.name}
-        </span>
       </div>
     </AdvancedMarker>
   );
 }
 
-function PinMarker({ restaurant: r, isSelected, onSelect }: PinMarkerProps) {
+function PinMarker({ restaurant: r, isSelected, onSelect, faded }: PinMarkerProps & { faded?: boolean }) {
   const pinColor = r.color_tags?.[0] ? colorHex(r.color_tags[0]) : PIN_RED;
   const pinColorDark = `${pinColor}CC`;
   return (
@@ -114,6 +113,7 @@ function PinMarker({ restaurant: r, isSelected, onSelect }: PinMarkerProps) {
       position={{ lat: r.latNum, lng: r.lngNum }}
       onClick={() => onSelect(isSelected ? null : r.id)}
       zIndex={isSelected ? 10 : 1}
+      style={faded ? { opacity: 0.5 } : undefined}
     >
       <Pin
         background={isSelected ? pinColorDark : pinColor}
@@ -242,6 +242,7 @@ function ClusteredMarkers({ pins, selectedId, onSelect }: { pins: GeoPin[]; sele
             key={restaurant.id}
             restaurant={restaurant}
             isSelected={restaurant.id === selectedId}
+            faded={selectedId != null}
             onSelect={onSelect}
           />
         );
