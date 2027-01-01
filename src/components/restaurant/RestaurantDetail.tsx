@@ -181,6 +181,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   if (isLoading) {
     return (
       <div>
+        <div className="pt-safe" />
         <Skeleton className="h-[340px] rounded-none" />
         <div className="px-4 space-y-3 pt-4">
           <Skeleton className="h-8 w-3/4" />
@@ -279,6 +280,9 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   return (
     <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Photo gallery */}
+      {/* The photo starts below the status bar: iPhone blurs whatever sits
+          under the clock and battery, which made the photo's top look faded. */}
+      <div className="pt-safe" />
       <div className="relative h-[340px] bg-accent overflow-hidden">
         {photos.length > 0 ? (
           <div
@@ -307,7 +311,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
           </div>
         )}
 
-        <div className="absolute right-4 flex gap-2.5" style={{ top: "calc(env(safe-area-inset-top, 0px) + 12px)" }}>
+        <div className="absolute right-4 flex gap-2.5" style={{ top: 12 }}>
           <button
             type="button"
             onClick={() => setConfirmDelete(true)}
