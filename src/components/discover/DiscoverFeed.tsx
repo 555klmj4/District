@@ -9,8 +9,6 @@ import { LocationPrompt } from "./LocationPrompt";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
 import { useLocation } from "@/client/hooks/useLocation";
-import { useFilterAlignment } from "@/client/hooks/useFilterAlignment";
-import { useSwipeGesture } from "@/client/hooks/useSwipeGesture";
 import { useCloseOnScrollGesture } from "@/client/hooks/useCloseOnScrollGesture";
 import { trpc } from "@/client/trpc";
 import { useTranslation } from "@/lib/i18n";
@@ -55,7 +53,6 @@ export function DiscoverFeed() {
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
   const location = useLocation();
-  const { addLeft, setAddLeft } = useFilterAlignment();
 
   useEffect(() => {
     if (location.lat != null && !locationUpgradedRef.current) {
@@ -168,8 +165,6 @@ export function DiscoverFeed() {
   const filterPanelRef = useRef<HTMLDivElement>(null);
   const closeFilterPanel = useCallback(() => setFilterPanelOpen(false), []);
   useCloseOnScrollGesture(filterPanelOpen, filterPanelRef, closeFilterPanel);
-  const swipeGesture = useSwipeGesture(() => setAddLeft(true), () => setAddLeft(false));
-  const addButtonSwipeGesture = useSwipeGesture(() => setAddLeft(false), () => setAddLeft(true));
 
   // --- pinned district bar ---
   // position:fixed means getBoundingClientRect() on section elements is always
@@ -430,7 +425,7 @@ export function DiscoverFeed() {
               hasLocation={location.lat != null}
               availableColors={availableColors}
               availableDistricts={availableDistricts}
-              addLeft={addLeft}
+              addLeft={false}
             />
           </div>
         </div>
@@ -442,29 +437,28 @@ export function DiscoverFeed() {
           onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
           renderTrigger={
             <GlassCircleButton
-              side={addLeft ? "right" : "left"}
+              side="left"
               active={!!filters.search}
               aria-label={t("search_title")}
-              style={{ bottom: SEARCH_BUTTON_BOTTOM }}
+              bottom={SEARCH_BUTTON_BOTTOM}
             />
           }
         />
       )}
 
       <GlassCircleButton
-        side={addLeft ? "right" : "left"}
+        side="left"
         active={filterPanelOpen}
         aria-label={t("filters_show")}
         aria-pressed={filterPanelOpen}
         onClick={() => setFilterPanelOpen((v) => !v)}
-        {...swipeGesture}
       >
         <SlidersHorizontal className="w-5 h-5" />
       </GlassCircleButton>
 
       <ImportDialog
         iconOnly
-        renderTrigger={<GlassCircleButton side={addLeft ? "left" : "right"} aria-label={t("add_restaurant")} {...addButtonSwipeGesture} />}
+        renderTrigger={<GlassCircleButton side="right" variant="primary" aria-label={t("add_restaurant")} />}
       />
     </div>
   );

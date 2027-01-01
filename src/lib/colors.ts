@@ -1,11 +1,11 @@
 export const TAG_COLORS = [
-  { id: "green",  hex: "#22c55e", light: "#dcfce7" },
-  { id: "blue",   hex: "#3b82f6", light: "#dbeafe" },
-  { id: "purple", hex: "#a855f7", light: "#f3e8ff" },
-  { id: "yellow", hex: "#eab308", light: "#fef9c3" },
-  { id: "orange", hex: "#f97316", light: "#ffedd5" },
-  { id: "red",    hex: "#ef4444", light: "#fee2e2" },
-  { id: "grey",   hex: "#9ca3af", light: "#f3f4f6" },
+  { id: "green",  hex: "#5B8C3A", light: "#E4EEDA" },
+  { id: "blue",   hex: "#3F72A6", light: "#DDE7F2" },
+  { id: "purple", hex: "#8E5A9E", light: "#EEE2F2" },
+  { id: "yellow", hex: "#D4A017", light: "#F7ECCB" },
+  { id: "orange", hex: "#D2691E", light: "#F6E1D1" },
+  { id: "red",    hex: "#B83A2E", light: "#F3DCD9" },
+  { id: "grey",   hex: "#8C8478", light: "#ECE9E4" },
 ] as const;
 
 export type TagColor = (typeof TAG_COLORS)[number]["id"];
@@ -25,8 +25,8 @@ export const NO_COLOR_ID = "none";
 // Shared amber accent for the pinned toggle and rating stars — one reference
 // so the list card, search results and import preview can't silently drift
 // apart from each other.
-export const STAR_COLOR_CLASS = "text-amber-500";
-export const STAR_BG_LIGHT_CLASS = "bg-amber-50";
+export const STAR_COLOR_CLASS = "text-primary";
+export const STAR_BG_LIGHT_CLASS = "bg-accent";
 
 export function sortColorTags<T extends string>(colors: T[]): T[] {
   return [...colors].sort(

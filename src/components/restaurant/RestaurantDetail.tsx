@@ -539,7 +539,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
       </Dialog>
 
       <GlassCircleButton
-        side="right"
+        side="left"
         aria-label={t("back")}
         onClick={() => router.back()}
       >

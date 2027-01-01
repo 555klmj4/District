@@ -6,8 +6,6 @@ import { trpc } from "@/client/trpc";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslation } from "@/lib/i18n";
 import { useLocation } from "@/client/hooks/useLocation";
-import { useFilterAlignment } from "@/client/hooks/useFilterAlignment";
-import { useSwipeGesture } from "@/client/hooks/useSwipeGesture";
 import { useCloseOnScrollGesture } from "@/client/hooks/useCloseOnScrollGesture";
 import { RestaurantMap } from "./RestaurantMap";
 import { MapRestaurantList } from "./MapRestaurantList";
@@ -33,7 +31,6 @@ export function MapView({ apiKey }: MapViewProps) {
   const HEADER_PX = 44 + useSafeAreaTop();
   const { t } = useTranslation();
   const location = useLocation();
-  const { addLeft, setAddLeft } = useFilterAlignment();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ target: { lat: number; lng: number }; token: number } | null>(null);
   const focusTokenRef = useRef(0);
@@ -41,8 +38,6 @@ export function MapView({ apiKey }: MapViewProps) {
   const filterPanelRef = useRef<HTMLDivElement>(null);
   const closeFilterPanel = useCallback(() => setFilterPanelOpen(false), []);
   useCloseOnScrollGesture(filterPanelOpen, filterPanelRef, closeFilterPanel);
-  const swipeGesture = useSwipeGesture(() => setAddLeft(true), () => setAddLeft(false));
-  const addButtonSwipeGesture = useSwipeGesture(() => setAddLeft(false), () => setAddLeft(true));
   const [filters, setFilters] = useState<FilterState>(
     () =>
       getPersistedMapFilters() ?? {
@@ -237,7 +232,7 @@ export function MapView({ apiKey }: MapViewProps) {
               hasLocation={location.lat != null}
               availableColors={availableColors}
               availableDistricts={availableDistricts}
-              addLeft={addLeft}
+              addLeft={false}
             />
           </div>
         </div>
@@ -249,29 +244,28 @@ export function MapView({ apiKey }: MapViewProps) {
           onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
           renderTrigger={
             <GlassCircleButton
-              side={addLeft ? "right" : "left"}
+              side="left"
               active={!!filters.search}
               aria-label={t("search_title")}
-              style={{ bottom: SEARCH_BUTTON_BOTTOM }}
+              bottom={SEARCH_BUTTON_BOTTOM}
             />
           }
         />
       )}
 
       <GlassCircleButton
-        side={addLeft ? "right" : "left"}
+        side="left"
         active={filterPanelOpen}
         aria-label={t("filters_show")}
         aria-pressed={filterPanelOpen}
         onClick={() => setFilterPanelOpen((v) => !v)}
-        {...swipeGesture}
       >
         <SlidersHorizontal className="w-5 h-5" />
       </GlassCircleButton>
 
       <ImportDialog
         iconOnly
-        renderTrigger={<GlassCircleButton side={addLeft ? "left" : "right"} aria-label={t("add_restaurant")} {...addButtonSwipeGesture} />}
+        renderTrigger={<GlassCircleButton side="right" variant="primary" aria-label={t("add_restaurant")} />}
       />
     </APIProvider>
   );

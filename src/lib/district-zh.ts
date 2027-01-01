@@ -118,9 +118,9 @@ export const REGION_ZH: Record<Region, string> = {
 };
 
 export const REGION_COLORS: Record<Region, { bg: string; text: string; active: string }> = {
-  "HK Island": { bg: "bg-[var(--region-hk-island)]", text: "text-blue-800",  active: "bg-blue-600 text-white border-blue-600" },
-  "Kowloon":   { bg: "bg-[var(--region-kowloon)]",   text: "text-red-800",   active: "bg-red-600 text-white border-red-600" },
-  "N.T.":      { bg: "bg-[var(--region-nt)]",        text: "text-green-800", active: "bg-green-600 text-white border-green-600" },
+  "HK Island": { bg: "bg-[var(--region-hk-island)]", text: "text-[#1F4E82]", active: "bg-[#2F6FB3] text-white border-[#2F6FB3]" },
+  "Kowloon":   { bg: "bg-[var(--region-kowloon)]",   text: "text-[#9A2F1A]", active: "bg-[#C2452D] text-white border-[#C2452D]" },
+  "N.T.":      { bg: "bg-[var(--region-nt)]",        text: "text-[#2C6628]", active: "bg-[#3F8A3A] text-white border-[#3F8A3A]" },
 };
 
 export function districtToRegion(district: string | null | undefined): Region | null {

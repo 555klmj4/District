@@ -37,7 +37,7 @@ export function ActivityFeed() {
 
   if (query.isLoading) {
     return (
-      <div className="px-4 space-y-3 pt-3">
+      <div className="space-y-3">
         {Array.from({ length: 8 }).map((_, i) => (
           <Skeleton key={i} className="h-12 rounded-lg" />
         ))}
@@ -73,11 +73,11 @@ export function ActivityFeed() {
   }
 
   return (
-    <div className="px-4 pt-3 divide-y divide-border">
+    <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
       {items.map((entry) => {
         const displayName = bilingualName(entry.restaurant_name, entry.restaurant_name_zh);
         return (
-          <div key={entry.id} className="py-3 flex items-start gap-3">
+          <div key={entry.id} className="px-4 py-3 flex items-start gap-3">
             {entry.color ? (
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0 mt-1"
