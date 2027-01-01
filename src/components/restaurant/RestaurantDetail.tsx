@@ -78,10 +78,29 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
     },
   });
 
+  // Flip the pin on screen straight away; the round trip (and a slow
+  // background refresh of the restaurant) shouldn't make the tap look dead.
+  const detailInput = { id, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   const starMutation = trpc.stars.toggle.useMutation({
-    onSuccess: () => {
-      void utils.restaurants.getById.invalidate({ id });
+    onMutate: async () => {
+      await utils.restaurants.getById.cancel(detailInput);
+      const previous = utils.restaurants.getById.getData(detailInput);
+      if (previous) utils.restaurants.getById.setData(detailInput, { ...previous, is_starred: !previous.is_starred });
+      return { previous };
+    },
+    onSuccess: (data) => {
+      // No success toast here: it would cover the Pin button itself, and the
+      // pin already fills in on tap.
+      const current = utils.restaurants.getById.getData(detailInput);
+      if (current) utils.restaurants.getById.setData(detailInput, { ...current, is_starred: data.starred });
       void utils.restaurants.list.invalidate();
+    },
+    onError: (err, _vars, ctx) => {
+      if (ctx?.previous) utils.restaurants.getById.setData(detailInput, ctx.previous);
+      toast.error(err.message ?? "Failed to update pin");
+    },
+    onSettled: () => {
+      void utils.restaurants.getById.invalidate(detailInput);
     },
   });
 

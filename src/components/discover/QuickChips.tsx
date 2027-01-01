@@ -33,7 +33,7 @@ export function QuickChips({ filters, onChange, hasLocation, onRequestLocation }
   ];
 
   return (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
+    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1 pb-8 -mb-7">
       {chips.map((c) => (
         <button
           key={c.key}
@@ -42,7 +42,7 @@ export function QuickChips({ filters, onChange, hasLocation, onRequestLocation }
           onClick={c.toggle}
           className={cn(
             "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
-            c.on ? "glass-primary font-semibold" : "glass text-foreground"
+            c.on ? "glass-primary-sm font-semibold" : "glass text-foreground"
           )}
         >
           {c.label}

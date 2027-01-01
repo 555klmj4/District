@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Ellipsis } from "lucide-react";
 import { BottomNav } from "./BottomNav";
 import { useHideOnScroll } from "@/client/hooks/useHideOnScroll";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslation, type TranslationKey } from "@/lib/i18n";
 
@@ -24,12 +25,23 @@ export function PageShell({
 }: PageShellProps) {
   const { t } = useTranslation();
   const hidden = useHideOnScroll(hideHeaderOnScroll);
+  // At the top of the page the header is transparent, so it doesn't paint a
+  // band over the shadows of the search field below it; it gets its frosted
+  // background once content scrolls underneath.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   return (
     <div className="flex flex-col min-h-dvh">
       <header
         className={cn(
-          "sticky top-0 z-40 bg-background/80 backdrop-blur-xl pt-safe motion-safe:transition-transform motion-safe:duration-200",
+          "sticky top-0 z-40 pt-safe motion-safe:transition-[transform,background-color] motion-safe:duration-200",
+          scrolled && "bg-background/80 backdrop-blur-xl",
           hidden && "-translate-y-full"
         )}
       >
