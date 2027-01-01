@@ -41,7 +41,7 @@ export function QuickChips({ filters, onChange, hasLocation, onRequestLocation }
           aria-pressed={c.on}
           onClick={c.toggle}
           className={cn(
-            "h-[30px] px-3 rounded-full text-[15px] whitespace-nowrap shrink-0",
+            "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
             c.on ? "glass-primary font-semibold" : "glass text-foreground"
           )}
         >

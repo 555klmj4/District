@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import { hasChinese, bilingualName } from "@/lib/restaurant-name";
+import { colorHex } from "@/lib/colors";
 import type { WeeklyHours } from "@/shared/types/restaurant";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "@/server/trpc/router";
@@ -247,7 +248,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
 
   const iconCls = "w-5 h-5 text-primary shrink-0";
   const iconStroke = 1.9;
-  const infoRow = "flex gap-3 px-4 py-3 text-[17px] leading-snug";
+  const infoRow = "flex gap-3 px-4 py-3 text-base leading-snug";
 
   const actions = [
     { key: "call", label: t("action_call"), icon: Phone, href: restaurant.phone ? `tel:${restaurant.phone}` : null, external: false },
@@ -316,7 +317,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
                 <span key={p.i} className={cn("w-1.5 h-1.5 rounded-full", n === photoIndex ? "bg-white" : "bg-white/50")} />
               ))}
             </div>
-            <span className="glass absolute bottom-2.5 right-4 h-6 px-2.5 rounded-full text-[13px] font-semibold flex items-center">
+            <span className="glass absolute bottom-2.5 right-4 h-6 px-2.5 rounded-full text-xs font-semibold flex items-center">
               {photoIndex + 1} {t("photo_of")} {photos.length}
             </span>
           </>
@@ -325,14 +326,23 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
 
       {/* Title block */}
       <div className="px-4 pt-4">
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight">{zh ? displayName : restaurant.name}</h1>
-        {secondaryName && <p className="text-[17px] text-muted-foreground">{secondaryName}</p>}
-        <p className="mt-1 text-[15px] text-muted-foreground">
+        <div className="flex items-start gap-3">
+          <h1 className="flex-1 min-w-0 text-2xl font-bold leading-tight tracking-tight">{zh ? displayName : restaurant.name}</h1>
+          {(restaurant.color_tags ?? []).length > 0 && (
+            <span className="mt-2 flex gap-[5px] shrink-0" aria-label={(restaurant.color_tags ?? []).join(", ")}>
+              {(restaurant.color_tags ?? []).map((c) => (
+                <span key={c} className="w-3 h-3 rounded-full" style={{ backgroundColor: colorHex(c) }} />
+              ))}
+            </span>
+          )}
+        </div>
+        {secondaryName && <p className="text-base text-muted-foreground">{secondaryName}</p>}
+        <p className="mt-1 text-sm text-muted-foreground">
           {[displayCuisine, ...filteredTags, restaurant.price_level ? "$".repeat(restaurant.price_level) : null]
             .filter(Boolean)
             .join(" · ")}
         </p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px]">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
           <RatingBadge aggregate={restaurant.rating_aggregate} />
           {restaurant.rating_google && (
             <span className="text-muted-foreground">Google {parseFloat(restaurant.rating_google).toFixed(1)}</span>
@@ -347,7 +357,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
             href={originSource.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-1 inline-flex items-center gap-1 text-[13px] text-muted-foreground"
+            className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground"
           >
             <Link2 className="w-3 h-3" />
             {t("added_via")} {PLATFORM_LABELS[originSource.platform] ?? originSource.platform}
@@ -413,7 +423,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
         {hours && (
           <div className={infoRow}>
             <Clock className={iconCls} strokeWidth={iconStroke} aria-label={t("hours_section")} />
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1 flex-1 text-[15px]">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 flex-1 text-sm">
               {DAY_KEYS.map((dayKey) => {
                 const day = hours[dayKey as keyof WeeklyHours];
                 const label = DAY_ABBR[dayKey]?.[zh ? "zh" : "en"] ?? dayKey;
@@ -444,7 +454,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
       </div>
 
       {/* Colour tags */}
-      <h2 className="px-8 pt-5 pb-1.5 text-[13px] uppercase text-muted-foreground">{t("import_color_tags")}</h2>
+      <h2 className="px-8 pt-5 pb-1.5 text-xs uppercase text-muted-foreground">{t("import_color_tags")}</h2>
       <div className="mx-4 rounded-xl bg-card px-4 py-3">
         <ColorPicker restaurantId={restaurant.id} activeTags={restaurant.color_tags ?? []} />
       </div>
@@ -496,12 +506,12 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
           <DialogHeader>
             <DialogTitle>{t("delete_restaurant")}</DialogTitle>
           </DialogHeader>
-          <p className="text-[15px] text-muted-foreground">{t("delete_confirm")}</p>
+          <p className="text-sm text-muted-foreground">{t("delete_confirm")}</p>
           <DialogFooter>
             <button
               type="button"
               onClick={() => setConfirmDelete(false)}
-              className="glass flex-1 h-11 rounded-full text-[17px]"
+              className="glass flex-1 h-11 rounded-full text-base"
             >
               {t("delete_cancel")}
             </button>
@@ -509,7 +519,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
               type="button"
               onClick={() => deleteMutation.mutate({ id })}
               disabled={deleteMutation.isPending}
-              className="flex-1 h-11 rounded-full bg-destructive text-white text-[17px] font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
+              className="flex-1 h-11 rounded-full bg-destructive text-white text-base font-semibold disabled:opacity-50 flex items-center justify-center gap-1.5"
             >
               {deleteMutation.isPending && <Loader2 className="w-4 h-4 animate-spin" />}
               {t("delete_confirm_button")}
@@ -527,11 +537,11 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
             className="glass-sheet fixed right-4 z-[60] w-60 rounded-[20px] overflow-hidden divide-y divide-border"
             style={{ bottom: "calc(0.75rem + 58px + 10px + env(safe-area-inset-bottom, 0px))" }}
           >
-            <button type="button" role="menuitem" onClick={() => shareOrCopy(googleMapsUrl)} className="w-full h-12 px-4 flex items-center gap-3 text-[17px] text-left">
+            <button type="button" role="menuitem" onClick={() => shareOrCopy(googleMapsUrl)} className="w-full h-12 px-4 flex items-center gap-3 text-base text-left">
               <MapPin className={iconCls} strokeWidth={iconStroke} />
               {t("share_maps_link")}
             </button>
-            <button type="button" role="menuitem" onClick={() => shareOrCopy(openriceUrl)} className="w-full h-12 px-4 flex items-center gap-3 text-[17px] text-left">
+            <button type="button" role="menuitem" onClick={() => shareOrCopy(openriceUrl)} className="w-full h-12 px-4 flex items-center gap-3 text-base text-left">
               <ExternalLink className={iconCls} strokeWidth={iconStroke} />
               {t("share_openrice_link")}
             </button>

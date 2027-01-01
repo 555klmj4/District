@@ -119,6 +119,21 @@ export async function fetchByPlaceId(
   return res.json() as Promise<PlaceResult>;
 }
 
+// Only the current photo references for a place. Photo references expire,
+// so this is used to refresh them without re-fetching the whole record.
+export async function fetchPhotosByPlaceId(placeId: string): Promise<PlaceResult["photos"]> {
+  const res = await fetch(`${PLACES_API_BASE}/places/${placeId}`, {
+    headers: headers("photos"),
+    next: { revalidate: 0 },
+  });
+  if (!res.ok) {
+    const body = await res.text();
+    throw new Error(`Places API error ${res.status}: ${body}`);
+  }
+  const data = (await res.json()) as { photos?: PlaceResult["photos"] };
+  return data.photos ?? [];
+}
+
 // Hard bounding box for Hong Kong — prevents results from outside HK
 const HK_BOUNDS = {
   rectangle: {

@@ -67,14 +67,14 @@ export function RecommendationChat() {
 
   return (
     <div className="px-4 pb-24">
-      <p className="text-[15px] text-muted-foreground">{t("ai_subtitle")}</p>
+      <p className="text-sm text-muted-foreground">{t("ai_subtitle")}</p>
       <div className="mt-2 flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 py-1">
         <button
           type="button"
           aria-pressed={openNow}
           onClick={() => setOpenNow((v) => !v)}
           className={cn(
-            "h-[30px] px-3 rounded-full text-[15px] whitespace-nowrap shrink-0",
+            "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
             openNow ? "glass-primary font-semibold" : "glass"
           )}
         >
@@ -86,7 +86,7 @@ export function RecommendationChat() {
             type="button"
             disabled={isLoading}
             onClick={() => ask(t(c.query), { openNow: c.openNow || openNow, nearby: c.nearby })}
-            className="glass h-[30px] px-3 rounded-full text-[15px] whitespace-nowrap shrink-0 disabled:opacity-50"
+            className="glass h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0 disabled:opacity-50"
           >
             {t(c.label)}
           </button>
@@ -96,7 +96,7 @@ export function RecommendationChat() {
       <div className="mt-4 space-y-3">
         {asked && (
           <div className="flex justify-end">
-            <p className="max-w-[80%] rounded-[20px] rounded-br-md bg-primary text-primary-foreground px-4 py-2 text-[17px] leading-snug">
+            <p className="max-w-[80%] rounded-[20px] rounded-br-md bg-primary text-primary-foreground px-4 py-2 text-base leading-snug">
               {asked}
             </p>
           </div>
@@ -104,7 +104,7 @@ export function RecommendationChat() {
 
         {isLoading && (
           <div className="space-y-3">
-            <div className="max-w-[80%] rounded-[20px] rounded-bl-md bg-card px-4 py-3 flex items-center gap-2 text-[15px] text-muted-foreground">
+            <div className="max-w-[80%] rounded-[20px] rounded-bl-md bg-card px-4 py-3 flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
               {t("thinking")}
             </div>
@@ -118,11 +118,11 @@ export function RecommendationChat() {
           <>
             {result.explanation && (
               <div className="max-w-[88%] rounded-[20px] rounded-bl-md bg-card px-4 py-3">
-                <div className="flex items-center gap-1.5 mb-1 text-[13px] font-semibold text-primary">
+                <div className="flex items-center gap-1.5 mb-1 text-xs font-semibold text-primary">
                   <Sparkles className="w-3.5 h-3.5" />
                   {t("ai_insight")}
                 </div>
-                <p className="text-[17px] leading-snug">{result.explanation}</p>
+                <p className="text-base leading-snug">{result.explanation}</p>
               </div>
             )}
             {result.candidates.map((candidate, i) => (
@@ -142,7 +142,7 @@ export function RecommendationChat() {
               <Sparkles className="w-7 h-7 text-primary" />
             </div>
             <p className="font-semibold text-foreground">{t("ai_advisor_title")}</p>
-            <p className="text-[15px] mt-1 max-w-xs mx-auto">{t("ai_advisor_body")}</p>
+            <p className="text-sm mt-1 max-w-xs mx-auto">{t("ai_advisor_body")}</p>
           </div>
         )}
       </div>
@@ -159,7 +159,7 @@ export function RecommendationChat() {
         <input
           placeholder={t("query_placeholder")}
           aria-label={t("query_placeholder")}
-          className="flex-1 min-w-0 bg-transparent text-[17px] outline-none placeholder:text-muted-foreground"
+          className="flex-1 min-w-0 bg-transparent text-base outline-none placeholder:text-muted-foreground"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           disabled={isLoading}

@@ -58,7 +58,7 @@ function cycleColorFilter(filters: FilterState, id: string): FilterState {
 }
 
 function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn("px-4 pb-1.5 pt-4 text-[13px] uppercase text-muted-foreground", className)}>{children}</div>;
+  return <div className={cn("px-4 pb-1.5 pt-4 text-xs uppercase text-muted-foreground", className)}>{children}</div>;
 }
 
 export function FilterSheet({ filters, onChange, onClose, hasLocation, availableColors, districtCounts, panelRef }: FilterSheetProps) {
@@ -93,7 +93,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
       districts: filters.districts.includes(d) ? filters.districts.filter((x) => x !== d) : [...filters.districts, d],
     });
 
-  const rowBase = "w-full min-h-11 px-4 flex items-center gap-2 text-left text-[17px]";
+  const rowBase = "w-full min-h-11 px-4 flex items-center gap-2 text-left text-base";
 
   return (
     <div
@@ -109,7 +109,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
           <button
             type="button"
             onClick={() => onChange({ ...defaultFilterState(), search: filters.search })}
-            className="glass h-11 px-4 rounded-full text-[17px]"
+            className="glass h-11 px-4 rounded-full text-base"
           >
             {t("filter_reset")}
           </button>
@@ -118,7 +118,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
             <ChevronLeft className="w-5 h-5" strokeWidth={2.6} />
           </button>
         )}
-        <h2 className="text-center text-[17px] font-semibold">
+        <h2 className="text-center text-base font-semibold">
           {view === "main" ? t("filters_title") : view === "region" ? t("filter_region") : t("filter_district")}
         </h2>
         <button
@@ -154,7 +154,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                 <ChevronRight className="w-4 h-4 shrink-0 text-[#C4B396]" strokeWidth={2.4} />
               </button>
             </div>
-            <p className="px-4 pt-1.5 text-[13px] leading-[18px] text-muted-foreground">{t("filter_area_hint")}</p>
+            <p className="px-4 pt-1.5 text-xs leading-[18px] text-muted-foreground">{t("filter_area_hint")}</p>
 
             <div className="mt-4 rounded-xl bg-card overflow-hidden">
               <label className={rowBase}>
@@ -219,7 +219,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                     );
                   })}
                 </div>
-                <p className="px-4 pt-1.5 text-[13px] leading-[18px] text-muted-foreground">{t("filter_colour_hint")}</p>
+                <p className="px-4 pt-1.5 text-xs leading-[18px] text-muted-foreground">{t("filter_colour_hint")}</p>
               </>
             )}
           </>
@@ -262,7 +262,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                 {filters.districts.length === 0 && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}
               </button>
             </div>
-            <div className={cn("px-4 pb-1.5 pt-5 flex justify-between text-[13px]", filters.region ? regionText(filters.region) : "text-muted-foreground")}>
+            <div className={cn("px-4 pb-1.5 pt-5 flex justify-between text-xs", filters.region ? regionText(filters.region) : "text-muted-foreground")}>
               <span className="font-bold uppercase tracking-[0.3px]">
                 {filters.region ? regionLabel(filters.region) : t("filter_all_regions")}
               </span>
@@ -285,7 +285,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                     className={rowBase}
                   >
                     <span className="flex-1">{districtLabel(d)}</span>
-                    <span className="text-[15px] text-muted-foreground">{districtCounts.get(d)}</span>
+                    <span className="text-sm text-muted-foreground">{districtCounts.get(d)}</span>
                     <span className="w-5 flex justify-end">{on && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}</span>
                   </button>
                 );
