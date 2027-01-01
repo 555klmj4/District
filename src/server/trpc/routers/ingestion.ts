@@ -325,6 +325,14 @@ export const ingestionRouter = router({
           set: { raw_data: placeData as unknown as Record<string, unknown>, fetched_at: new Date() },
         });
 
+      // A restaurant added from a Google Maps link keeps that link as its own
+      // Google source row, with the photo references from import time. Those
+      // references expire, so refresh every Google row, not just the ?cid= one.
+      await db
+        .update(restaurantSources)
+        .set({ raw_data: placeData as unknown as Record<string, unknown>, fetched_at: new Date() })
+        .where(and(eq(restaurantSources.restaurant_id, input.restaurant_id), eq(restaurantSources.platform, "google")));
+
       return updated!;
     }),
 
