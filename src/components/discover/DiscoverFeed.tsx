@@ -300,12 +300,7 @@ export function DiscoverFeed() {
             </>
           }
         />
-        <QuickChips
-          filters={filters}
-          onChange={setFilters}
-          hasLocation={location.lat != null}
-          onRequestLocation={location.request}
-        />
+        <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
       </div>
 
       {query.isLoading ? (

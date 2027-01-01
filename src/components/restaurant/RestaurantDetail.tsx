@@ -182,7 +182,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
     return (
       <div>
         <div className="pt-safe" />
-        <Skeleton className="h-[340px] rounded-none" />
+        <Skeleton className="mx-2 mt-3 h-[340px] rounded-[28px]" />
         <div className="px-4 space-y-3 pt-4">
           <Skeleton className="h-8 w-3/4" />
           <Skeleton className="h-4 w-1/2" />
@@ -280,10 +280,11 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   return (
     <div className="pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
       {/* Photo gallery */}
-      {/* The photo starts below the status bar: iPhone blurs whatever sits
-          under the clock and battery, which made the photo's top look faded. */}
+      {/* The photo is an inset rounded card with a gap under the status bar:
+          iPhone blurs whatever sits under (and just below) the clock and
+          battery, so the photo must not touch the top of the screen. */}
       <div className="pt-safe" />
-      <div className="relative h-[340px] bg-accent overflow-hidden">
+      <div className="relative mx-2 mt-3 h-[340px] rounded-[28px] bg-accent overflow-hidden [transform:translateZ(0)]">
         {photos.length > 0 ? (
           <div
             className="flex h-full overflow-x-auto snap-x snap-mandatory no-scrollbar"

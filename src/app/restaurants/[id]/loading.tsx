@@ -7,7 +7,7 @@ export default function RestaurantLoading() {
         <div className="loading-bar h-full bg-primary" />
       </div>
       <div className="pt-safe" />
-      <Skeleton className="h-[340px] rounded-none" />
+      <Skeleton className="mx-2 mt-3 h-[340px] rounded-[28px]" />
       <div className="px-4 pt-4 space-y-3">
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-4 w-1/2" />
