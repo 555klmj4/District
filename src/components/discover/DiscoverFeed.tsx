@@ -1,10 +1,11 @@
 "use client";
 import { useState, useMemo, useEffect, useCallback, useRef } from "react";
-import { SlidersHorizontal, UtensilsCrossed, TriangleAlert } from "lucide-react";
+import { SlidersHorizontal, UtensilsCrossed, TriangleAlert, Search } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
-import { FilterBar, type FilterState } from "./FilterBar";
-import { SearchDialog, SEARCH_BUTTON_BOTTOM } from "./SearchDialog";
+import { FilterSheet, defaultFilterState, type FilterState } from "./FilterBar";
+import { SearchDialog } from "./SearchDialog";
+import { QuickChips } from "./QuickChips";
 import { LocationPrompt } from "./LocationPrompt";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
@@ -18,19 +19,6 @@ import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import { cn } from "@/lib/utils";
 import type { Restaurant } from "@/shared/types/restaurant";
 
-function defaultFilters(): FilterState {
-  return {
-    search: "",
-    region: "",
-    district: "",
-    includeColors: [],
-    excludeColors: [],
-    noColor: false,
-    open_now: false,
-    sort: "name",
-  };
-}
-
 // Max number of stacked district labels shown in the pinned header bar
 const MAX_PINNED_HEADERS = 4;
 
@@ -40,9 +28,9 @@ const MAX_PINNED_HEADERS = 4;
 const ESTIMATED_ROW_HEIGHT_PX = 76;
 
 export function DiscoverFeed() {
-  // PageShell header = h-11 (44px) content + top safe-area inset
-  const HEADER_PX = 44 + useSafeAreaTop();
-  const [filters, setFilters] = useState<FilterState>(() => getPersistedFilters() ?? defaultFilters());
+  // PageShell header = h-14 (56px) content + top safe-area inset
+  const HEADER_PX = 56 + useSafeAreaTop();
+  const [filters, setFilters] = useState<FilterState>(() => getPersistedFilters() ?? defaultFilterState());
 
   useEffect(() => {
     setPersistedFilters(filters);
@@ -105,22 +93,22 @@ export function DiscoverFeed() {
     return set;
   }, [allRestaurants, filters.region]);
 
-  const availableDistricts = useMemo(() => {
-    const set = new Set<string>();
+  const districtCounts = useMemo(() => {
+    const counts = new Map<string, number>();
     const source = filters.region
       ? allRestaurants.filter((r) => districtToRegion(r.district) === filters.region)
       : allRestaurants;
     for (const r of source)
-      if (r.district) set.add(r.district);
-    return set;
+      if (r.district) counts.set(r.district, (counts.get(r.district) ?? 0) + 1);
+    return counts;
   }, [allRestaurants, filters.region]);
 
   const restaurants = useMemo(() => {
     let result = allRestaurants;
     if (filters.region)
       result = result.filter((r) => districtToRegion(r.district) === filters.region);
-    if (filters.district)
-      result = result.filter((r) => r.district === filters.district);
+    if (filters.districts.length > 0)
+      result = result.filter((r) => r.district != null && filters.districts.includes(r.district));
     if (filters.noColor) {
       result = result.filter((r) => (r.color_tags ?? []).length === 0);
     } else {
@@ -130,7 +118,7 @@ export function DiscoverFeed() {
         result = result.filter((r) => !(r.color_tags ?? []).some((c) => filters.excludeColors.includes(c)));
     }
     return result;
-  }, [allRestaurants, filters.region, filters.district, filters.noColor, filters.includeColors, filters.excludeColors]);
+  }, [allRestaurants, filters.region, filters.districts, filters.noColor, filters.includeColors, filters.excludeColors]);
 
   const starredRestaurants = useMemo(
     () => restaurants.filter((r) => r.is_starred),
@@ -157,9 +145,9 @@ export function DiscoverFeed() {
   }, [availableColors]);
 
   useEffect(() => {
-    if (filters.district && !availableDistricts.has(filters.district))
-      setFilters((f) => ({ ...f, district: "" }));
-  }, [availableDistricts, filters.district]);
+    if (filters.districts.some((d) => !districtCounts.has(d)))
+      setFilters((f) => ({ ...f, districts: f.districts.filter((d) => districtCounts.has(d)) }));
+  }, [districtCounts, filters.districts]);
 
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   const filterPanelRef = useRef<HTMLDivElement>(null);
@@ -170,32 +158,14 @@ export function DiscoverFeed() {
   // position:fixed means getBoundingClientRect() on section elements is always
   // stable — no layout feedback loop.
 
-  const sectionElsRef  = useRef<(HTMLDivElement | null)[]>([]);
-  const headerElsRef   = useRef<(HTMLDivElement | null)[]>([]);
+  const sectionElsRef  = useRef<(HTMLElement | null)[]>([]);
+  const headerElsRef   = useRef<(HTMLElement | null)[]>([]);
 
   const [pinnedCount, setPinnedCount] = useState(0);
   const [activeIndex, setActiveIndex] = useState(0);
 
-  // Permanent, always-visible pinned-restaurants bar — sits above the district bar,
-  // which needs to know its height to stack itself (and its pin-math) below it.
-  // Tracked via ResizeObserver (not a plain ref callback) since the panel's
-  // content — and therefore height — can change while it stays mounted (e.g.
-  // starring/unstarring a second restaurant), which a ref callback would miss.
-  const starredBarElRef = useRef<HTMLDivElement | null>(null);
-  const [starredBarHeight, setStarredBarHeight] = useState(0);
-
-  useEffect(() => {
-    const el = starredBarElRef.current;
-    if (!el) { setStarredBarHeight(0); return; }
-    const observer = new ResizeObserver(([entry]) => {
-      setStarredBarHeight(entry.contentRect.height);
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [starredRestaurants.length]);
-
   const updatePinnedCount = useCallback(() => {
-    const base = HEADER_PX + starredBarHeight;
+    const base = HEADER_PX;
     let count = 0;
     const heights: number[] = [];
     for (const headerEl of headerElsRef.current) {
@@ -228,7 +198,7 @@ export function DiscoverFeed() {
       if (sectionEl.getBoundingClientRect().bottom > overlayBottom) break;
     }
     setActiveIndex((prev) => (prev === active ? prev : active));
-  }, [HEADER_PX, starredBarHeight]);
+  }, [HEADER_PX]);
 
   useEffect(() => {
     sectionElsRef.current = sectionElsRef.current.slice(0, groupedRestaurants.length);
@@ -249,7 +219,7 @@ export function DiscoverFeed() {
   const scrollToSection = useCallback((index: number) => {
     const el = sectionElsRef.current[index];
     if (!el) return;
-    const base = HEADER_PX + starredBarHeight;
+    const base = HEADER_PX;
     const start = Math.max(0, index - MAX_PINNED_HEADERS);
     let stackHeight = 0;
     for (let i = start; i < index; i++) {
@@ -257,7 +227,7 @@ export function DiscoverFeed() {
     }
     const top = el.getBoundingClientRect().top + window.scrollY - base - stackHeight;
     window.scrollTo({ top, behavior: "smooth" });
-  }, [HEADER_PX, starredBarHeight]);
+  }, [HEADER_PX]);
 
   return (
     <div>
@@ -271,39 +241,6 @@ export function DiscoverFeed() {
         </div>
       )}
 
-      {/* Pinned-restaurants bar — permanent, always visible below the top header, not scroll-triggered */}
-      {starredRestaurants.length > 0 && (
-        <div
-          ref={starredBarElRef}
-          className="fixed left-0 right-0 z-30 border-b border-border bg-background"
-          style={{ top: HEADER_PX }}
-        >
-          <button
-            type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="w-full text-left px-4 pt-2 pb-1 flex items-center gap-2 bg-primary"
-          >
-            <span className="text-xs uppercase tracking-wider font-bold text-primary-foreground">
-              {t("starred_section_title")}
-            </span>
-            <span className="text-xs text-primary-foreground/70">
-              {starredRestaurants.length}
-            </span>
-          </button>
-          <div className="max-h-64 overflow-y-auto divide-y divide-border">
-            {starredRestaurants.map((r) => (
-              <RestaurantCard
-                key={r.id}
-                restaurant={r as Restaurant}
-                isSelected={selectedId === r.id}
-                onSelect={setSelectedId}
-                navigateOnClick
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Pinned district bar — fixed below the top header + pinned-restaurants bar */}
       {pinnedCount > 0 && (() => {
         const start = Math.max(0, pinnedCount - MAX_PINNED_HEADERS);
@@ -311,7 +248,7 @@ export function DiscoverFeed() {
         return (
           <div
             className="fixed left-0 right-0 z-20 bg-transparent"
-            style={{ top: HEADER_PX + starredBarHeight }}
+            style={{ top: HEADER_PX }}
           >
             {sliced.map(([district, items], i) => {
               const idx = start + i;
@@ -324,12 +261,11 @@ export function DiscoverFeed() {
                   type="button"
                   onClick={() => scrollToSection(idx)}
                   className={cn(
-                    "relative w-full text-left px-4 pt-2 pb-1 flex items-center gap-2 bg-background",
-                    i < sliced.length - 1 ? "border-b border-border/50" : "border-b border-border"
+                    "relative w-full text-left px-8 pt-2 pb-1.5 flex items-center gap-2 bg-background/90 backdrop-blur-xl",
+                    i === sliced.length - 1 && "border-b border-border"
                   )}
                 >
-                  {isActive && <div className="absolute inset-0 bg-primary/8 pointer-events-none" />}
-                  <span className={cn("relative text-xs uppercase tracking-wider", isActive ? "font-bold" : "font-semibold", textClass)}>
+                  <span className={cn("relative text-[15px] uppercase tracking-[0.3px]", isActive ? "font-bold" : "font-semibold", textClass)}>
                     {zh ? districtLabelZh(district, items) : district}
                   </span>
                 </button>
@@ -339,10 +275,38 @@ export function DiscoverFeed() {
         );
       })()}
 
+      <div className="px-4 pt-1 pb-2 space-y-2">
+        <SearchDialog
+          value={filters.search}
+          onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
+          renderTrigger={
+            <button
+              type="button"
+              className={cn(
+                "glass w-full h-10 rounded-full px-3 flex items-center gap-1.5 text-[17px] text-left",
+                filters.search ? "text-foreground" : "text-muted-foreground"
+              )}
+            />
+          }
+          triggerContent={
+            <>
+              <Search className="w-[18px] h-[18px] shrink-0" strokeWidth={2.2} />
+              <span className="truncate">{filters.search || t("search_placeholder")}</span>
+            </>
+          }
+        />
+        <QuickChips
+          filters={filters}
+          onChange={setFilters}
+          hasLocation={location.lat != null}
+          onRequestLocation={location.request}
+        />
+      </div>
+
       {query.isLoading ? (
         <div className="px-4 space-y-3 pt-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 rounded-lg" />
+            <Skeleton key={i} className="h-14 rounded-xl" />
           ))}
         </div>
       ) : query.isError ? (
@@ -350,29 +314,45 @@ export function DiscoverFeed() {
       ) : restaurants.length === 0 ? (
         <EmptyState />
       ) : (
-        <div style={{ paddingTop: starredBarHeight }}>
+        <div className="pb-4">
+          {starredRestaurants.length > 0 && (
+            <section className="px-4 pt-3">
+              <h2 className="px-4 pb-1.5 text-[13px] font-semibold uppercase text-muted-foreground">
+                {t("starred_section_title")}
+              </h2>
+              <div className="rounded-xl overflow-hidden bg-card divide-y divide-border">
+                {starredRestaurants.map((r) => (
+                  <RestaurantCard
+                    key={r.id}
+                    restaurant={r as Restaurant}
+                    isSelected={selectedId === r.id}
+                    onSelect={setSelectedId}
+                    navigateOnClick
+                  />
+                ))}
+              </div>
+            </section>
+          )}
           {groupedRestaurants.map(([district, items], index) => {
-            const isActive = index === activeIndex;
             const region = districtToRegion(district);
             const textClass = region ? REGION_COLORS[region].text : "text-foreground";
             return (
-              <div
+              <section
                 key={district}
                 ref={(el) => { sectionElsRef.current[index] = el; }}
+                className="px-4"
               >
                 <div
                   ref={(el) => { headerElsRef.current[index] = el; }}
-                  className={cn("px-4 pt-2 pb-1 flex items-center gap-2 border-b border-border", isActive ? "bg-primary/8" : "bg-background")}
+                  className="px-4 pt-5 pb-1.5 flex items-baseline gap-2"
                 >
-                  <span className={cn("text-xs uppercase tracking-wider", isActive ? "font-bold" : "font-semibold", textClass)}>
+                  <h2 className={cn("text-[15px] font-bold uppercase tracking-[0.3px]", textClass)}>
                     {zh ? districtLabelZh(district, items) : district}
-                  </span>
-                  <span className="text-xs text-muted-foreground/50">
-                    {items.length}
-                  </span>
+                  </h2>
+                  <span className="text-[13px] text-muted-foreground">{items.length}</span>
                 </div>
                 <div
-                  className="divide-y divide-border"
+                  className="rounded-xl overflow-hidden bg-card divide-y divide-border"
                   style={{
                     contentVisibility: "auto",
                     containIntrinsicSize: `0 ${items.length * ESTIMATED_ROW_HEIGHT_PX}px`,
@@ -389,7 +369,7 @@ export function DiscoverFeed() {
                     />
                   ))}
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>
@@ -404,46 +384,23 @@ export function DiscoverFeed() {
         />
       )}
 
-      {/* Filter panel — floats above the button row when toggled open */}
       {filterPanelOpen && (
-        <div
-          className="fixed inset-0 z-10"
-          onClick={() => setFilterPanelOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      {filterPanelOpen && (
-        <div
-          ref={filterPanelRef}
-          className="fixed inset-x-0 z-20 px-4"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom, 0px))" }}
-        >
-          <div className="bg-background border border-border rounded-2xl shadow-xl overflow-hidden">
-            <FilterBar
-              filters={filters}
-              onChange={setFilters}
-              hasLocation={location.lat != null}
-              availableColors={availableColors}
-              availableDistricts={availableDistricts}
-              addLeft={false}
-            />
-          </div>
-        </div>
-      )}
-
-      {!filterPanelOpen && (
-        <SearchDialog
-          value={filters.search}
-          onSubmit={(search) => setFilters((f) => ({ ...f, search }))}
-          renderTrigger={
-            <GlassCircleButton
-              side="left"
-              active={!!filters.search}
-              aria-label={t("search_title")}
-              bottom={SEARCH_BUTTON_BOTTOM}
-            />
-          }
-        />
+        <>
+          <div
+            className="fixed inset-0 z-[55] bg-[#2B1A10]/25"
+            onClick={() => setFilterPanelOpen(false)}
+            aria-hidden="true"
+          />
+          <FilterSheet
+            panelRef={filterPanelRef}
+            filters={filters}
+            onChange={setFilters}
+            onClose={() => setFilterPanelOpen(false)}
+            hasLocation={location.lat != null}
+            availableColors={availableColors}
+            districtCounts={districtCounts}
+          />
+        </>
       )}
 
       <GlassCircleButton

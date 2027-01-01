@@ -9,8 +9,11 @@ import { useLocation } from "@/client/hooks/useLocation";
 import { useCloseOnScrollGesture } from "@/client/hooks/useCloseOnScrollGesture";
 import { RestaurantMap } from "./RestaurantMap";
 import { MapRestaurantList } from "./MapRestaurantList";
-import { FilterBar, type FilterState } from "@/components/discover/FilterBar";
-import { SearchDialog, SEARCH_BUTTON_BOTTOM } from "@/components/discover/SearchDialog";
+import { FilterSheet, defaultFilterState, type FilterState } from "@/components/discover/FilterBar";
+import { SearchDialog } from "@/components/discover/SearchDialog";
+
+// Stacks the search circle above the filter circle (58px, 0.75rem up) with a 12px gap.
+const SEARCH_BUTTON_BOTTOM = "calc(0.75rem + 58px + 12px + env(safe-area-inset-bottom, 0px))";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
 import { districtToRegion } from "@/lib/district-zh";
@@ -40,16 +43,7 @@ export function MapView({ apiKey }: MapViewProps) {
   useCloseOnScrollGesture(filterPanelOpen, filterPanelRef, closeFilterPanel);
   const [filters, setFilters] = useState<FilterState>(
     () =>
-      getPersistedMapFilters() ?? {
-        search: "",
-        region: "",
-        district: "",
-        includeColors: [],
-        excludeColors: [],
-        noColor: false,
-        open_now: false,
-        sort: "name",
-      }
+      getPersistedMapFilters() ?? defaultFilterState()
   );
 
   useEffect(() => {
@@ -84,22 +78,22 @@ export function MapView({ apiKey }: MapViewProps) {
     return set;
   }, [allRestaurants, filters.region]);
 
-  const availableDistricts = useMemo(() => {
-    const set = new Set<string>();
+  const districtCounts = useMemo(() => {
+    const counts = new Map<string, number>();
     const source = filters.region
       ? allRestaurants.filter((r) => districtToRegion(r.district) === filters.region)
       : allRestaurants;
     for (const r of source)
-      if (r.district) set.add(r.district);
-    return set;
+      if (r.district) counts.set(r.district, (counts.get(r.district) ?? 0) + 1);
+    return counts;
   }, [allRestaurants, filters.region]);
 
   const restaurants = useMemo(() => {
     let result = allRestaurants;
     if (filters.region)
       result = result.filter((r) => districtToRegion(r.district) === filters.region);
-    if (filters.district)
-      result = result.filter((r) => r.district === filters.district);
+    if (filters.districts.length > 0)
+      result = result.filter((r) => r.district != null && filters.districts.includes(r.district));
     if (filters.noColor) {
       result = result.filter((r) => (r.color_tags ?? []).length === 0);
     } else {
@@ -109,12 +103,12 @@ export function MapView({ apiKey }: MapViewProps) {
         result = result.filter((r) => !(r.color_tags ?? []).some((c) => filters.excludeColors.includes(c)));
     }
     return result;
-  }, [allRestaurants, filters.region, filters.district, filters.noColor, filters.includeColors, filters.excludeColors]);
+  }, [allRestaurants, filters.region, filters.districts, filters.noColor, filters.includeColors, filters.excludeColors]);
 
   useEffect(() => {
-    if (filters.district && !availableDistricts.has(filters.district))
-      setFilters((f) => ({ ...f, district: "" }));
-  }, [availableDistricts, filters.district]);
+    if (filters.districts.some((d) => !districtCounts.has(d)))
+      setFilters((f) => ({ ...f, districts: f.districts.filter((d) => districtCounts.has(d)) }));
+  }, [districtCounts, filters.districts]);
 
   useEffect(() => {
     setFilters((f) => {
@@ -128,7 +122,7 @@ export function MapView({ apiKey }: MapViewProps) {
   // Zoom map to bounding box of filtered region; zoom out when region cleared
   const hasColorFilter = filters.noColor || filters.includeColors.length > 0 || filters.excludeColors.length > 0;
   const targetBounds = useMemo(() => {
-    const source = filters.region || filters.district || hasColorFilter
+    const source = filters.region || filters.districts.length > 0 || hasColorFilter
       ? restaurants
       : null; // no region/district/color filter → don't override map position
     if (!source || source.length === 0) return null;
@@ -140,7 +134,7 @@ export function MapView({ apiKey }: MapViewProps) {
       east: Math.max(...lngs),
       west: Math.min(...lngs),
     };
-  }, [filters.region, filters.district, hasColorFilter, restaurants]);
+  }, [filters.region, filters.districts, hasColorFilter, restaurants]);
 
   // Selecting from the list also pans the map to it — a pin tap is already
   // on screen, so that path just sets selectedId without a pan.
@@ -213,29 +207,22 @@ export function MapView({ apiKey }: MapViewProps) {
       </div>
 
       {filterPanelOpen && (
-        <div
-          className="fixed inset-0 z-10"
-          onClick={() => setFilterPanelOpen(false)}
-          aria-hidden="true"
-        />
-      )}
-      {filterPanelOpen && (
-        <div
-          ref={filterPanelRef}
-          className="fixed inset-x-0 z-20 px-4"
-          style={{ bottom: "calc(5rem + env(safe-area-inset-bottom, 0px))" }}
-        >
-          <div className="bg-background border border-border rounded-2xl shadow-xl overflow-hidden">
-            <FilterBar
-              filters={filters}
-              onChange={setFilters}
-              hasLocation={location.lat != null}
-              availableColors={availableColors}
-              availableDistricts={availableDistricts}
-              addLeft={false}
-            />
-          </div>
-        </div>
+        <>
+          <div
+            className="fixed inset-0 z-[55] bg-[#2B1A10]/25"
+            onClick={() => setFilterPanelOpen(false)}
+            aria-hidden="true"
+          />
+          <FilterSheet
+            panelRef={filterPanelRef}
+            filters={filters}
+            onChange={setFilters}
+            onClose={() => setFilterPanelOpen(false)}
+            hasLocation={location.lat != null}
+            availableColors={availableColors}
+            districtCounts={districtCounts}
+          />
+        </>
       )}
 
       {!filterPanelOpen && (

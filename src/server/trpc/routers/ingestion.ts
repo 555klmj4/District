@@ -2,7 +2,7 @@ import { z } from "zod";
 import { eq, and, isNull, inArray } from "drizzle-orm";
 import { router, authedProcedure, TRPCError } from "../init";
 import { restaurants, restaurantSources } from "@/server/db/schema";
-import { importUrl, importByPlaceId, type ImportResult } from "@/server/ingestion/pipeline";
+import { importUrl, importByPlaceId, resolvePlaceFromUrl, type ImportResult } from "@/server/ingestion/pipeline";
 import { addColorTags } from "@/server/colorTags";
 import type { DB } from "@/server/db";
 import { TAG_COLOR_IDS, type TagColor } from "@/lib/colors";
@@ -41,6 +41,32 @@ export const ingestionRouter = router({
 
       const result = await importUrl({ url: input.url, userId, db });
       return withColors(result, db, userId, input.colors);
+    }),
+
+  // Read-only: what a pasted link points to, shown before the user adds it.
+  previewUrl: authedProcedure
+    .input(z.object({ url: z.string().url().max(2048) }))
+    .query(async ({ ctx, input }) => {
+      const { placeData } = await resolvePlaceFromUrl(input.url);
+      const [zh, existing] = await Promise.all([
+        fetchByPlaceId(placeData.id, "zh-TW").catch(() => null),
+        ctx.db
+          .select({ id: restaurants.id })
+          .from(restaurants)
+          .where(and(eq(restaurants.user_id, ctx.userId), eq(restaurants.google_place_id, placeData.id)))
+          .limit(1),
+      ]);
+      const parts = extractAddressParts(placeData.addressComponents ?? []);
+      return {
+        placeId: placeData.id,
+        name: placeData.displayName.text,
+        name_zh: zh?.displayName.text ?? null,
+        cuisine: placeData.primaryTypeDisplayName?.text ?? null,
+        district: parts.district ?? null,
+        address: placeData.shortFormattedAddress ?? placeData.formattedAddress,
+        rating: placeData.rating ?? null,
+        already_saved: existing.length > 0,
+      };
     }),
 
   searchByName: authedProcedure

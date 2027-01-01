@@ -26,7 +26,6 @@ export const NO_COLOR_ID = "none";
 // so the list card, search results and import preview can't silently drift
 // apart from each other.
 export const STAR_COLOR_CLASS = "text-primary";
-export const STAR_BG_LIGHT_CLASS = "bg-accent";
 
 export function sortColorTags<T extends string>(colors: T[]): T[] {
   return [...colors].sort(

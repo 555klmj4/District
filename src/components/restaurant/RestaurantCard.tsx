@@ -2,7 +2,7 @@
 import { memo, useState, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MapPin, Navigation, Trash2, Pin, Loader2 } from "lucide-react";
+import { Navigation, Trash2, Pin, Loader2, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { RatingBadge } from "./RatingBadge";
 import { StatusIndicator } from "./StatusIndicator";
@@ -16,7 +16,7 @@ import {
 import { trpc } from "@/client/trpc";
 import { useTranslation } from "@/lib/i18n";
 import { districtZh } from "@/lib/district-zh";
-import { colorHex, STAR_COLOR_CLASS, STAR_BG_LIGHT_CLASS } from "@/lib/colors";
+import { colorHex, STAR_COLOR_CLASS } from "@/lib/colors";
 import { getColorTagOverride } from "@/lib/colorTagOverride";
 import { cn } from "@/lib/utils";
 import { hasChinese, bilingualName } from "@/lib/restaurant-name";
@@ -121,10 +121,7 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
         <Trash2 className="w-5 h-5 text-destructive" />
       </div>
       <div
-        className={cn(
-          "flex flex-col",
-          isSelected ? "bg-primary/8" : is_starred ? STAR_BG_LIGHT_CLASS : "bg-background"
-        )}
+        className={cn("flex flex-col", isSelected ? "bg-accent" : "bg-card")}
         onClick={() => {
           onSelect?.(id);
           if (navigateOnClick) router.push(`/restaurants/${id}`);
@@ -137,8 +134,7 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
           transition: isDragging ? "none" : "transform 200ms ease-out",
         }}
       >
-      {/* Main row */}
-      <div className="flex items-center gap-2 pl-1.5 pr-4 py-3">
+      <div className="flex items-center gap-2 pl-2 pr-3 py-2.5">
         <button
           type="button"
           onClick={(e) => {
@@ -146,81 +142,61 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
             starMutation.mutate({ restaurant_id: id });
           }}
           disabled={starMutation.isPending}
-          className="p-1.5 shrink-0 rounded-md hover:bg-muted transition-colors disabled:opacity-50"
+          className="w-9 h-9 shrink-0 flex items-center justify-center rounded-full hover:bg-muted transition-colors disabled:opacity-50"
           aria-label={is_starred ? t("unstar_restaurant") : t("star_restaurant")}
           aria-pressed={!!is_starred}
         >
           <Pin
-            className={cn("w-4 h-4", is_starred ? STAR_COLOR_CLASS : "text-muted-foreground/60")}
+            className={cn("w-5 h-5", is_starred ? STAR_COLOR_CLASS : "text-[#C4B396]")}
             fill={is_starred ? "currentColor" : "none"}
+            strokeWidth={1.7}
           />
         </button>
 
-        {/* Left: name + meta */}
         <div className="flex-1 min-w-0">
-          <span className="inline-flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <Link
               href={`/restaurants/${id}`}
-              className="font-semibold text-foreground text-sm leading-snug hover:text-primary transition-colors line-clamp-1"
+              className="min-w-0 truncate text-[17px] font-semibold leading-snug text-foreground"
             >
               {displayName}
             </Link>
-          </span>
-
-          <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-            {displayCuisine && (
-              <span className="text-xs text-primary font-medium">{displayCuisine}</span>
-            )}
-            {displayCuisine && (displayDistrict || price_range_str || price_level) && (
-              <span className="text-xs text-muted-foreground">·</span>
-            )}
-            {displayDistrict && (
-              <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
-                <MapPin className="w-3 h-3" />
-                {displayDistrict}
-              </span>
-            )}
-            {(price_range_str ?? (price_level ? PRICE_LABELS[price_level] : null)) && (
-              <span className="text-xs text-muted-foreground">
-                {price_range_str ?? PRICE_LABELS[price_level!]}
-              </span>
-            )}
             {activeTags.length > 0 && (
-              <span className="flex gap-0.5 items-center">
+              <span className="ml-auto pl-2 flex gap-[5px] items-center shrink-0" aria-label={activeTags.join(", ")}>
                 {activeTags.slice(0, 4).map((c) => (
-                  <span
-                    key={c}
-                    className="w-2 h-2 rounded-full shrink-0"
-                    style={{ backgroundColor: colorHex(c) }}
-                  />
+                  <span key={c} className="w-3 h-3 rounded-full" style={{ backgroundColor: colorHex(c) }} />
                 ))}
               </span>
             )}
           </div>
-        </div>
-
-        {/* Right: rating + distance + status */}
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="flex flex-col items-end gap-0.5">
-            <RatingBadge
-              aggregate={rating_aggregate}
-              google={rating_google}
-              openrice={rating_openrice}
-              compact
-            />
-            <div className="flex items-center gap-1.5">
-              {distance_km != null && (
-                <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
-                  <Navigation className="w-2.5 h-2.5" />
-                  {distance_km < 1
-                    ? `${Math.round(distance_km * 1000)}m`
-                    : `${distance_km.toFixed(1)}km`}
-                </span>
-              )}
-              <StatusIndicator hours={hours} isOpenNow={is_open_now} />
-            </div>
+          <div className="text-[15px] text-muted-foreground truncate">
+            {[displayCuisine, displayDistrict, price_range_str ?? (price_level ? PRICE_LABELS[price_level] : null)]
+              .filter(Boolean)
+              .join(" · ")}
           </div>
         </div>
+
+        <div className="flex flex-col items-end gap-0.5 shrink-0">
+          <RatingBadge
+            aggregate={rating_aggregate}
+            google={rating_google}
+            openrice={rating_openrice}
+            compact
+          />
+          <div className="flex items-center gap-1.5">
+            {distance_km != null && (
+              <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
+                <Navigation className="w-2.5 h-2.5" />
+                {distance_km < 1
+                  ? `${Math.round(distance_km * 1000)}m`
+                  : `${distance_km.toFixed(1)}km`}
+              </span>
+            )}
+            <StatusIndicator hours={hours} isOpenNow={is_open_now} />
+          </div>
+        </div>
+
+        <ChevronRight className="w-4 h-4 shrink-0 text-[#C4B396]" strokeWidth={2.4} aria-hidden="true" />
 
         {/* Pointer-only delete — touch devices swipe left instead. */}
         <div className="hidden pointer-fine:group-hover:flex items-center gap-0.5 shrink-0">
