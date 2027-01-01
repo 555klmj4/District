@@ -57,7 +57,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
   const [showBranches, setShowBranches] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
-  const [failedPhotos, setFailedPhotos] = useState<Set<number>>(new Set());
+  const [failedPhotos, setFailedPhotos] = useState<Set<string>>(new Set());
 
   useEffect(() => { setPhotoIndex(0); setFailedPhotos(new Set()); }, [id]);
   const utils = trpc.useUtils();
@@ -195,10 +195,13 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
     ? (hasChinese(restaurant.name_zh) && restaurant.name !== restaurant.name_zh ? restaurant.name : null)
     : (hasChinese(restaurant.name_zh) ? restaurant.name_zh : null);
 
-  const googleSource = sourcePlatforms.find((s) => s.platform === "google");
+  // Newest Google row: after a refresh it holds the current photo references.
+  const googleSource = sourcePlatforms
+    .filter((s) => s.platform === "google")
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0];
   const googleRawData = googleSource?.raw_data as Record<string, unknown> | null;
   const googlePhotos = ((googleRawData?.photos as Array<{ name: string }> | undefined) ?? []).slice(0, 10);
-  const photos = googlePhotos.map((p, i) => ({ ...p, i })).filter((p) => !failedPhotos.has(p.i));
+  const photos = googlePhotos.map((p, i) => ({ ...p, i })).filter((p) => !failedPhotos.has(p.name));
   const googleReservable = googleRawData?.reservable === true;
   const openriceBookable = (openriceSource?.raw_data as Record<string, unknown> | null)?.has_booking === true;
 
@@ -274,7 +277,7 @@ export function RestaurantDetail({ id, initialData, initialDataUpdatedAt }: Rest
                 src={`/api/places/photo?name=${encodeURIComponent(photo.name)}&maxWidth=1000`}
                 alt={`${displayName} ${n + 1}`}
                 className="h-full w-full shrink-0 snap-center object-cover"
-                onError={() => setFailedPhotos((prev) => new Set(prev).add(photo.i))}
+                onError={() => setFailedPhotos((prev) => new Set(prev).add(photo.name))}
               />
             ))}
           </div>
