@@ -297,7 +297,21 @@ export async function importUrl(opts: {
   db: DB;
 }): Promise<ImportResult> {
   const { url, userId, db } = opts;
+  const { parsed, placeData } = await resolvePlaceFromUrl(url);
 
+  return importFromPlace({
+    placeData,
+    userId,
+    db,
+    platform: parsed.platform,
+    originalUrl: parsed.originalUrl,
+    placeId: parsed.placeId,
+  });
+}
+
+// Resolves a Google Maps / OpenRice link to its Google Places record without
+// saving anything — shared by importUrl and the Add sheet's link preview.
+export async function resolvePlaceFromUrl(url: string) {
   // 1. Parse URL
   const parsed = await parseAndResolveUrl(url);
 
@@ -320,14 +334,7 @@ export async function importUrl(opts: {
     throw new Error("Could not determine restaurant from URL");
   }
 
-  return importFromPlace({
-    placeData,
-    userId,
-    db,
-    platform: parsed.platform,
-    originalUrl: parsed.originalUrl,
-    placeId: parsed.placeId,
-  });
+  return { parsed, placeData };
 }
 
 export async function importByPlaceId(opts: {

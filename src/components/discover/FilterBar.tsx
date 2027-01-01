@@ -1,15 +1,16 @@
 "use client";
-import { useMemo } from "react";
-import { Ban, X } from "lucide-react";
-import { TAG_COLORS, colorHex } from "@/lib/colors";
+import { useMemo, useState, type Ref } from "react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { TAG_COLORS } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
-import { REGIONS, REGION_ZH, REGION_COLORS, districtToRegion, districtZh, type Region } from "@/lib/district-zh";
+import { REGIONS, REGION_ZH, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
+import { IosSwitch } from "@/components/layout/IosSwitch";
 
 interface FilterState {
   search: string;
   region: string;
-  district: string;
+  districts: string[];
   includeColors: string[];
   excludeColors: string[];
   noColor: boolean;
@@ -17,13 +18,28 @@ interface FilterState {
   sort: "newest" | "rating" | "distance" | "name";
 }
 
-interface FilterBarProps {
+export function defaultFilterState(): FilterState {
+  return {
+    search: "",
+    region: "",
+    districts: [],
+    includeColors: [],
+    excludeColors: [],
+    noColor: false,
+    open_now: false,
+    sort: "name",
+  };
+}
+
+interface FilterSheetProps {
   filters: FilterState;
   onChange: (filters: FilterState) => void;
+  onClose: () => void;
   hasLocation: boolean;
   availableColors: Set<string>;
-  availableDistricts: Set<string>;
-  addLeft: boolean;
+  // Districts in the selected region (all regions when none), with counts.
+  districtCounts: Map<string, number>;
+  panelRef?: Ref<HTMLDivElement>;
 }
 
 // Cycles a colour swatch neutral -> include -> exclude -> neutral.
@@ -41,153 +57,243 @@ function cycleColorFilter(filters: FilterState, id: string): FilterState {
   return { ...filters, noColor: false, includeColors: [...filters.includeColors, id] };
 }
 
-export function FilterBar({ filters, onChange, hasLocation, availableColors, availableDistricts, addLeft }: FilterBarProps) {
+function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
+  return <div className={cn("px-4 pb-1.5 pt-4 text-[13px] uppercase text-muted-foreground", className)}>{children}</div>;
+}
+
+export function FilterSheet({ filters, onChange, onClose, hasLocation, availableColors, districtCounts, panelRef }: FilterSheetProps) {
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
+  const [view, setView] = useState<"main" | "region" | "district">("main");
 
-  const SORT_OPTIONS = [
+  const regionLabel = (r: string) => (r ? (zh ? REGION_ZH[r as Region] : r) : t("filter_all_regions"));
+  const regionText = (r: string) => (r ? REGION_COLORS[r as Region].text : "text-muted-foreground");
+  const districtLabel = (d: string) => (zh ? districtZh(d) ?? d : d);
+
+  const sortOptions = [
     { value: "newest" as const, label: t("sort_newest") },
     { value: "rating" as const, label: t("sort_rating") },
-    { value: "distance" as const, label: t("sort_distance") },
+    ...(hasLocation ? [{ value: "distance" as const, label: t("sort_distance") }] : []),
     { value: "name" as const, label: t("sort_name") },
   ];
 
-  const visibleColors = useMemo(
-    () => TAG_COLORS.filter((color) => availableColors.has(color.id)),
-    [availableColors]
-  );
-  const hasColors = visibleColors.length > 0;
-  const sortedDistricts = useMemo(
-    () => [...availableDistricts].sort((a, b) => a.localeCompare(b)),
-    [availableDistricts]
-  );
+  const visibleColors = useMemo(() => TAG_COLORS.filter((c) => availableColors.has(c.id)), [availableColors]);
+  const sortedDistricts = useMemo(() => [...districtCounts.keys()].sort((a, b) => a.localeCompare(b)), [districtCounts]);
+
+  const districtSummary =
+    filters.districts.length === 0
+      ? t("filter_all_districts")
+      : filters.districts.length <= 2
+        ? filters.districts.map(districtLabel).join(zh ? "、" : ", ")
+        : `${filters.districts.length} ${t("filter_districts_count")}`;
+
+  const toggleDistrict = (d: string) =>
+    onChange({
+      ...filters,
+      districts: filters.districts.includes(d) ? filters.districts.filter((x) => x !== d) : [...filters.districts, d],
+    });
+
+  const rowBase = "w-full min-h-11 px-4 flex items-center gap-2 text-left text-[17px]";
 
   return (
-    <div className="bg-background border-b border-border space-y-0">
-      {/* Row 1: Region chips + Open Now — scrollable, right-aligns per addLeft preference */}
-      <div className="overflow-x-auto no-scrollbar pt-2 pb-1" style={addLeft ? { direction: "rtl" } : undefined}>
-        <div className="flex gap-1.5 w-max px-4" style={{ direction: "ltr" }}>
-          {REGIONS.map((r: Region) => (
-            <button
-              key={r}
-              onClick={() => onChange({ ...filters, region: filters.region === r ? "" : r })}
-              className={cn(
-                "h-8 px-3 rounded-full text-sm font-medium border whitespace-nowrap transition-all flex items-center",
-                filters.region === r
-                  ? cn(REGION_COLORS[r].active, "shadow-sm")
-                  : cn(REGION_COLORS[r].bg, REGION_COLORS[r].text, "border-border hover:border-foreground/20")
-              )}
-            >
-              {zh ? REGION_ZH[r] : r}
-            </button>
-          ))}
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label={t("filters_title")}
+      className="glass-sheet fixed left-2 right-2 z-[60] rounded-[34px] max-h-[82dvh] overflow-y-auto overscroll-contain"
+      style={{ bottom: "calc(0.5rem + env(safe-area-inset-bottom, 0px))" }}
+    >
+      <div aria-hidden="true" className="mx-auto mt-1.5 h-[5px] w-9 rounded-full bg-[#D3C5A8]" />
+      <div className="h-[60px] px-3 grid grid-cols-[auto_1fr_auto] items-center gap-2">
+        {view === "main" ? (
           <button
-            className={cn(
-              "h-8 px-3 rounded-full text-sm font-medium border whitespace-nowrap transition-all flex items-center",
-              filters.open_now
-                ? "bg-[var(--open-green)] text-white border-[var(--open-green)] shadow-sm"
-                : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
-            )}
-            onClick={() => onChange({ ...filters, open_now: !filters.open_now })}
+            type="button"
+            onClick={() => onChange({ ...defaultFilterState(), search: filters.search })}
+            className="glass h-11 px-4 rounded-full text-[17px]"
           >
-            {t("open_now")}
+            {t("filter_reset")}
           </button>
-        </div>
+        ) : (
+          <button type="button" onClick={() => setView("main")} aria-label={t("back")} className="glass w-11 h-11 rounded-full flex items-center justify-center">
+            <ChevronLeft className="w-5 h-5" strokeWidth={2.6} />
+          </button>
+        )}
+        <h2 className="text-center text-[17px] font-semibold">
+          {view === "main" ? t("filters_title") : view === "region" ? t("filter_region") : t("filter_district")}
+        </h2>
+        <button
+          type="button"
+          onClick={view === "main" ? onClose : () => setView("main")}
+          aria-label={t("filter_done")}
+          className="glass-primary w-11 h-11 rounded-full flex items-center justify-center justify-self-end"
+        >
+          <Check className="w-5 h-5" strokeWidth={3} />
+        </button>
       </div>
 
-      {/* Row 1b: District chips — scrollable, only shown once a region is selected, colored by parent region */}
-      {filters.region && sortedDistricts.length > 0 && (
-        <div className="overflow-x-auto no-scrollbar pb-1" style={addLeft ? { direction: "rtl" } : undefined}>
-          <div className="flex gap-1.5 w-max px-4" style={{ direction: "ltr" }}>
-            {sortedDistricts.map((d) => {
-              const region = districtToRegion(d);
-              const active = filters.district === d;
-              return (
-                <button
-                  key={d}
-                  onClick={() => onChange({ ...filters, district: active ? "" : d })}
-                  className={cn(
-                    "h-8 px-3 rounded-full text-sm font-medium border whitespace-nowrap transition-all flex items-center",
-                    active
-                      ? region ? cn(REGION_COLORS[region].active, "shadow-sm") : "bg-primary text-primary-foreground border-primary shadow-sm"
-                      : region ? cn(REGION_COLORS[region].bg, REGION_COLORS[region].text, "border-border hover:border-foreground/20")
-                               : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-foreground/20"
-                  )}
-                >
-                  {zh ? (districtZh(d) ?? d) : d}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Row 2: Sort chips + Add Restaurant — side follows addLeft preference */}
-      <div className="flex items-center gap-1.5 px-4 pb-1">
-        <div className="flex-1" style={{ order: 1 }} />
-        <div className="flex items-center gap-1.5" style={{ order: addLeft ? 2 : 0 }}>
-          {SORT_OPTIONS.map((opt) => {
-            if (opt.value === "distance" && !hasLocation) return null;
-            return (
-              <button
-                key={opt.value}
-                className={cn(
-                  "h-8 px-3 rounded-full text-sm font-medium border transition-all flex items-center",
-                  filters.sort === opt.value
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
-                    : "bg-card border-border text-muted-foreground hover:text-foreground hover:border-foreground/20 hover:shadow-sm"
-                )}
-                onClick={() => onChange({ ...filters, sort: filters.sort === opt.value ? "newest" : opt.value })}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Row 3: Colour tags — side follows addLeft preference */}
-      {hasColors && (
-      <div className={cn("flex gap-2 items-center px-4 pt-1 pb-2", addLeft ? "justify-end" : "justify-start")}>
+      <div className="px-4 pb-6">
+        {view === "main" && (
           <>
-            <button
-              onClick={() => {
-                const next = !filters.noColor;
-                onChange({ ...filters, noColor: next, ...(next ? { includeColors: [], excludeColors: [] } : {}) });
-              }}
-              className={cn(
-                "w-5 h-5 rounded-full flex items-center justify-center transition-all touch-manipulation shrink-0 text-muted-foreground",
-                filters.noColor ? "ring-2 ring-white ring-offset-1 ring-offset-background" : "opacity-30 hover:opacity-70"
-              )}
-              aria-label={t("filter_no_color")}
-              aria-pressed={filters.noColor}
-            >
-              <Ban className="w-4 h-4" />
-            </button>
-            {visibleColors.map((color) => {
-              const isInclude = filters.includeColors.includes(color.id);
-              const isExclude = filters.excludeColors.includes(color.id);
-              return (
-                <button
-                  key={color.id}
-                  onClick={() => onChange(cycleColorFilter(filters, color.id))}
+            <SectionLabel className="pt-2">{t("filter_area")}</SectionLabel>
+            <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
+              <button type="button" onClick={() => setView("region")} className={rowBase}>
+                <span className="flex-1">{t("filter_region")}</span>
+                <span className={cn("font-semibold", regionText(filters.region))}>{regionLabel(filters.region)}</span>
+                <ChevronRight className="w-4 h-4 text-[#C4B396]" strokeWidth={2.4} />
+              </button>
+              <button type="button" onClick={() => setView("district")} className={rowBase}>
+                <span className="flex-1 shrink-0">{t("filter_district")}</span>
+                <span
                   className={cn(
-                    "relative w-5 h-5 rounded-full transition-all touch-manipulation shrink-0 flex items-center justify-center",
-                    isInclude && "ring-2 ring-white ring-offset-1 ring-offset-background",
-                    isExclude && "ring-2 ring-red-500 ring-offset-1 ring-offset-background",
-                    !isInclude && !isExclude && "opacity-30 hover:opacity-70"
+                    "truncate max-w-[60%]",
+                    filters.districts.length ? cn("font-semibold", regionText(filters.region)) : "text-muted-foreground"
                   )}
-                  style={{ backgroundColor: colorHex(color.id) }}
-                  aria-label={`Filter by ${color.id}`}
-                  aria-pressed={isExclude ? "mixed" : isInclude}
                 >
-                  {isExclude && <X className="w-3 h-3 text-white" strokeWidth={3} />}
+                  {districtSummary}
+                </span>
+                <ChevronRight className="w-4 h-4 shrink-0 text-[#C4B396]" strokeWidth={2.4} />
+              </button>
+            </div>
+            <p className="px-4 pt-1.5 text-[13px] leading-[18px] text-muted-foreground">{t("filter_area_hint")}</p>
+
+            <div className="mt-4 rounded-xl bg-card overflow-hidden">
+              <label className={rowBase}>
+                <span className="flex-1">{t("open_now")}</span>
+                <IosSwitch label={t("open_now")} checked={filters.open_now} onChange={(on) => onChange({ ...filters, open_now: on })} />
+              </label>
+            </div>
+
+            <SectionLabel>{t("filter_sort_by")}</SectionLabel>
+            <div role="radiogroup" aria-label={t("filter_sort_by")} className="rounded-xl bg-card overflow-hidden divide-y divide-border">
+              {sortOptions.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={filters.sort === opt.value}
+                  onClick={() => onChange({ ...filters, sort: opt.value })}
+                  className={rowBase}
+                >
+                  <span className="flex-1">{opt.label}</span>
+                  {filters.sort === opt.value && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}
                 </button>
-              );
-            })}
+              ))}
+            </div>
+
+            {visibleColors.length > 0 && (
+              <>
+                <SectionLabel>{t("filter_colour_tags")}</SectionLabel>
+                <div className="rounded-xl bg-card px-3.5 py-3 flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !filters.noColor;
+                      onChange({ ...filters, noColor: next, ...(next ? { includeColors: [], excludeColors: [] } : {}) });
+                    }}
+                    aria-label={t("filter_no_color")}
+                    aria-pressed={filters.noColor}
+                    className={cn(
+                      "w-8 h-8 rounded-full border-[1.5px] border-dashed border-[#BFAF9F]",
+                      filters.noColor && "ring-2 ring-offset-2 ring-offset-card ring-foreground/60"
+                    )}
+                  />
+                  {visibleColors.map((color) => {
+                    const include = filters.includeColors.includes(color.id);
+                    const exclude = filters.excludeColors.includes(color.id);
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        onClick={() => onChange(cycleColorFilter(filters, color.id))}
+                        aria-label={color.id}
+                        aria-pressed={exclude ? "mixed" : include}
+                        className="w-8 h-8 rounded-full flex items-center justify-center"
+                        style={{
+                          backgroundColor: color.hex,
+                          boxShadow: include || exclude ? `0 0 0 2px var(--card), 0 0 0 4px ${exclude ? "#B3261E" : color.hex}` : undefined,
+                        }}
+                      >
+                        {include && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
+                        {exclude && <X className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="px-4 pt-1.5 text-[13px] leading-[18px] text-muted-foreground">{t("filter_colour_hint")}</p>
+              </>
+            )}
           </>
+        )}
+
+        {view === "region" && (
+          <div role="radiogroup" aria-label={t("filter_region")} className="mt-2 rounded-xl bg-card overflow-hidden divide-y divide-border">
+            {["", ...REGIONS].map((r) => (
+              <button
+                key={r || "all"}
+                type="button"
+                role="radio"
+                aria-checked={filters.region === r}
+                onClick={() => {
+                  onChange({ ...filters, region: r, districts: [] });
+                  setView("main");
+                }}
+                className={rowBase}
+              >
+                <span className={cn("flex-1", r && cn("font-semibold", regionText(r)))}>{regionLabel(r)}</span>
+                {filters.region === r && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {view === "district" && (
+          <>
+            <div className="mt-2 rounded-xl bg-card overflow-hidden">
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={filters.districts.length === 0}
+                onClick={() => onChange({ ...filters, districts: [] })}
+                className={rowBase}
+              >
+                <span className="flex-1">
+                  {filters.region ? `${t("filter_all_of")} ${regionLabel(filters.region)}` : t("filter_all_districts")}
+                </span>
+                {filters.districts.length === 0 && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}
+              </button>
+            </div>
+            <div className={cn("px-4 pb-1.5 pt-5 flex justify-between text-[13px]", filters.region ? regionText(filters.region) : "text-muted-foreground")}>
+              <span className="font-bold uppercase tracking-[0.3px]">
+                {filters.region ? regionLabel(filters.region) : t("filter_all_regions")}
+              </span>
+              {filters.districts.length > 0 && (
+                <span className="text-muted-foreground">
+                  {filters.districts.length} {t("filter_selected")}
+                </span>
+              )}
+            </div>
+            <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
+              {sortedDistricts.map((d) => {
+                const on = filters.districts.includes(d);
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={on}
+                    onClick={() => toggleDistrict(d)}
+                    className={rowBase}
+                  >
+                    <span className="flex-1">{districtLabel(d)}</span>
+                    <span className="text-[15px] text-muted-foreground">{districtCounts.get(d)}</span>
+                    <span className="w-5 flex justify-end">{on && <Check className="w-4 h-4 text-primary" strokeWidth={3} />}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
-      )}
     </div>
   );
 }
