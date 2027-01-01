@@ -202,12 +202,7 @@ export function MapView({ apiKey }: MapViewProps) {
               </>
             }
           />
-          <QuickChips
-            filters={filters}
-            onChange={setFilters}
-            hasLocation={location.lat != null}
-            onRequestLocation={location.request}
-          />
+          <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
         </div>
 
         <div className="relative flex-1 min-h-0">

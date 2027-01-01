@@ -1,4 +1,6 @@
 "use client";
+import { Check, X } from "lucide-react";
+import { TAG_COLORS } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import type { FilterState } from "./FilterBar";
@@ -6,48 +8,68 @@ import type { FilterState } from "./FilterBar";
 interface QuickChipsProps {
   filters: FilterState;
   onChange: (update: (f: FilterState) => FilterState) => void;
-  hasLocation: boolean;
-  onRequestLocation: () => void;
+  // Colours used by at least one restaurant; only these are shown.
+  availableColors: Set<string>;
 }
 
-// Shortcuts onto the open-now and sort filters, shared by Discover and Map.
-export function QuickChips({ filters, onChange, hasLocation, onRequestLocation }: QuickChipsProps) {
+// Quick colour-tag filter under the search field, shared by Discover and Map.
+// Tap a colour to show only restaurants with it (several colours = any of
+// them), tap again to drop it. Excluding a colour stays in the Filters sheet;
+// tapping an excluded colour here just clears the exclusion.
+export function QuickChips({ filters, onChange, availableColors }: QuickChipsProps) {
   const { t } = useTranslation();
-  const nearby = filters.sort === "distance";
-  const topRated = filters.sort === "rating";
-  const all = !filters.open_now && !nearby && !topRated;
+  const colors = TAG_COLORS.filter((c) => availableColors.has(c.id));
+  const none = filters.includeColors.length === 0 && filters.excludeColors.length === 0 && !filters.noColor;
 
-  const chips = [
-    { key: "all", label: t("chip_all"), on: all, toggle: () => onChange((f) => ({ ...f, open_now: false, sort: "name" })) },
-    { key: "open", label: t("open_now"), on: filters.open_now, toggle: () => onChange((f) => ({ ...f, open_now: !f.open_now })) },
-    {
-      key: "nearby",
-      label: t("chip_nearby"),
-      on: nearby,
-      toggle: () => {
-        if (!hasLocation) onRequestLocation();
-        onChange((f) => ({ ...f, sort: f.sort === "distance" ? "name" : "distance" }));
-      },
-    },
-    { key: "top", label: t("sort_rating"), on: topRated, toggle: () => onChange((f) => ({ ...f, sort: f.sort === "rating" ? "name" : "rating" })) },
-  ];
+  if (colors.length === 0) return null;
+
+  const toggle = (id: string) =>
+    onChange((f) => {
+      if (f.excludeColors.includes(id)) return { ...f, excludeColors: f.excludeColors.filter((c) => c !== id) };
+      if (f.includeColors.includes(id)) return { ...f, includeColors: f.includeColors.filter((c) => c !== id) };
+      return { ...f, noColor: false, includeColors: [...f.includeColors, id] };
+    });
 
   return (
-    <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1 pb-8 -mb-7">
-      {chips.map((c) => (
-        <button
-          key={c.key}
-          type="button"
-          aria-pressed={c.on}
-          onClick={c.toggle}
-          className={cn(
-            "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
-            c.on ? "glass-primary-sm font-semibold" : "glass text-foreground"
-          )}
-        >
-          {c.label}
-        </button>
-      ))}
+    <div
+      role="group"
+      aria-label={t("filter_colour_tags")}
+      className="flex items-center gap-2.5 overflow-x-auto no-scrollbar -mx-4 px-4 pt-1 pb-8 -mb-7"
+    >
+      <button
+        type="button"
+        aria-pressed={none}
+        onClick={() => onChange((f) => ({ ...f, includeColors: [], excludeColors: [], noColor: false }))}
+        className={cn(
+          "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
+          none ? "glass-primary-sm font-semibold" : "glass text-foreground"
+        )}
+      >
+        {t("chip_all")}
+      </button>
+      {colors.map((color) => {
+        const include = filters.includeColors.includes(color.id);
+        const exclude = filters.excludeColors.includes(color.id);
+        return (
+          <button
+            key={color.id}
+            type="button"
+            onClick={() => toggle(color.id)}
+            aria-label={color.id}
+            aria-pressed={exclude ? "mixed" : include}
+            className="w-[30px] h-[30px] rounded-full shrink-0 flex items-center justify-center shadow-[0_4px_12px_rgba(70,45,10,0.15)]"
+            style={{
+              backgroundColor: color.hex,
+              boxShadow: include || exclude
+                ? `0 0 0 2px var(--background), 0 0 0 4px ${exclude ? "#B3261E" : color.hex}`
+                : undefined,
+            }}
+          >
+            {include && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
+            {exclude && <X className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
+          </button>
+        );
+      })}
     </div>
   );
 }
