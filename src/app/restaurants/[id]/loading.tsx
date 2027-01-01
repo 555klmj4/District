@@ -6,6 +6,7 @@ export default function RestaurantLoading() {
       <div className="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden">
         <div className="loading-bar h-full bg-primary" />
       </div>
+      <div className="pt-safe" />
       <Skeleton className="h-[340px] rounded-none" />
       <div className="px-4 pt-4 space-y-3">
         <Skeleton className="h-8 w-3/4" />
