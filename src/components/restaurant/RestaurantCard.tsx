@@ -161,13 +161,6 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
             >
               {displayName}
             </Link>
-            {activeTags.length > 0 && (
-              <span className="ml-auto pl-2 flex gap-[5px] items-center shrink-0" aria-label={activeTags.join(", ")}>
-                {activeTags.slice(0, 4).map((c) => (
-                  <span key={c} className="w-3 h-3 rounded-full" style={{ backgroundColor: colorHex(c) }} />
-                ))}
-              </span>
-            )}
           </div>
           <div className="text-sm text-muted-foreground truncate">
             {[displayCuisine, displayDistrict, price_range_str ?? (price_level ? PRICE_LABELS[price_level] : null)]
@@ -177,12 +170,24 @@ export const RestaurantCard = memo(function RestaurantCard({ restaurant, classNa
         </div>
 
         <div className="flex flex-col items-end gap-0.5 shrink-0">
-          <RatingBadge
-            aggregate={rating_aggregate}
-            google={rating_google}
-            openrice={rating_openrice}
-            compact
-          />
+          {/* Tag dots sit just left of the rating, so they line up from row to
+              row however wide the open/closed line below is. */}
+          <div className="flex items-center gap-2.5">
+            {activeTags.length > 0 && (
+              <span className="flex gap-[5px] items-center" aria-label={activeTags.join(", ")}>
+                {activeTags.slice(0, 4).map((c) => (
+                  <span key={c} className="w-3 h-3 rounded-full" style={{ backgroundColor: colorHex(c) }} />
+                ))}
+              </span>
+            )}
+            <RatingBadge
+              aggregate={rating_aggregate}
+              google={rating_google}
+              openrice={rating_openrice}
+              compact
+              className="tabular-nums min-w-[44px] justify-end"
+            />
+          </div>
           <div className="flex items-center gap-1.5">
             {distance_km != null && (
               <span className="inline-flex items-center gap-0.5 text-xs text-muted-foreground">
