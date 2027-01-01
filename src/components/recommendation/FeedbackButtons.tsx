@@ -27,7 +27,7 @@ export function FeedbackButtons({ historyId, restaurantId, className }: Feedback
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1.5 text-muted-foreground hover:text-[var(--open-green)]"
+        className="gap-1.5 h-9 rounded-full px-3 text-[15px] text-muted-foreground hover:text-[var(--open-green)]"
         disabled={submit.isPending}
         onClick={() =>
           submit.mutate({ history_id: historyId, restaurant_id: restaurantId, signal: "thumbs_up" })
@@ -39,7 +39,7 @@ export function FeedbackButtons({ historyId, restaurantId, className }: Feedback
       <Button
         variant="ghost"
         size="sm"
-        className="gap-1.5 text-muted-foreground hover:text-destructive"
+        className="gap-1.5 h-9 rounded-full px-3 text-[15px] text-muted-foreground hover:text-destructive"
         disabled={submit.isPending}
         onClick={() =>
           submit.mutate({ history_id: historyId, restaurant_id: restaurantId, signal: "thumbs_down" })

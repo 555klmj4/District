@@ -46,19 +46,19 @@ export function MapRestaurantList({ restaurants, selectedId, onSelect }: MapRest
   }
 
   return (
-    <div className="h-full overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
+    <div className="h-full overflow-y-auto px-2 pb-[calc(5.5rem+env(safe-area-inset-bottom,0px))]">
       {groupedRestaurants.map(([district, items]) => {
         const region = districtToRegion(district);
         const textClass = region ? REGION_COLORS[region].text : "text-foreground";
         return (
-          <div key={district}>
-            <div className="sticky top-0 z-10 px-4 pt-2 pb-1 flex items-center gap-2 border-b border-border bg-background">
-              <span className={cn("text-xs uppercase tracking-wider font-semibold", textClass)}>
+          <section key={district}>
+            <div className="px-3 pt-3 pb-1.5 flex items-baseline gap-2">
+              <h3 className={cn("text-[15px] font-bold uppercase tracking-[0.3px]", textClass)}>
                 {zh ? districtLabelZh(district, items) : district}
-              </span>
-              <span className="text-xs text-muted-foreground/50">{items.length}</span>
+              </h3>
+              <span className="text-[13px] text-muted-foreground">{items.length}</span>
             </div>
-            <div className="divide-y divide-border">
+            <div className="rounded-xl overflow-hidden bg-card divide-y divide-border">
               {items.map((r) => (
                 <div
                   key={r.id}
@@ -71,7 +71,7 @@ export function MapRestaurantList({ restaurants, selectedId, onSelect }: MapRest
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         );
       })}
     </div>

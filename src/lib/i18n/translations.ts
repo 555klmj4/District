@@ -125,7 +125,7 @@ export const en = {
   lang_zh: "繁體中文",
 
   // Signature dishes
-  known_for: "Known for",
+  known_for: "Famous",
 
   // Delete
   delete_restaurant: "Delete Restaurant",
@@ -177,6 +177,22 @@ export const en = {
   import_paste: "Paste",
   import_results: "Results",
   import_add: "Add",
+  ai_subtitle: "Suggestions from your saved places",
+  ai_chip_dinner: "Dinner nearby",
+  ai_chip_new: "New places",
+  ai_chip_late: "Open late",
+  ai_chip_dinner_q: "Somewhere nearby for dinner",
+  ai_chip_new_q: "Places I haven't been to yet",
+  ai_chip_late_q: "Somewhere open late tonight",
+  ai_new_chat: "New conversation",
+  action_call: "Call",
+  action_book: "Book",
+  action_maps: "Maps",
+  action_share: "Share",
+  phone_label: "Phone",
+  website_label: "Website",
+  photo_of: "of",
+  delete_short: "Delete",
   import_already_saved: "Already in your list",
   history_empty_title: "No activity yet",
   history_empty_body: "Changes you make will show up here.",
@@ -323,7 +339,7 @@ export const zhTW: Record<keyof typeof en, string> = {
   lang_zh: "繁體中文",
 
   // Signature dishes
-  known_for: "招牌菜",
+  known_for: "招牌",
 
   // Delete
   delete_restaurant: "刪除餐廳",
@@ -375,6 +391,22 @@ export const zhTW: Record<keyof typeof en, string> = {
   import_paste: "貼上",
   import_results: "結果",
   import_add: "新增",
+  ai_subtitle: "從你已儲存的餐廳中推薦",
+  ai_chip_dinner: "附近晚餐",
+  ai_chip_new: "未去過",
+  ai_chip_late: "夜晚營業",
+  ai_chip_dinner_q: "附近適合吃晚餐的地方",
+  ai_chip_new_q: "我未去過的餐廳",
+  ai_chip_late_q: "今晚營業到夜深的地方",
+  ai_new_chat: "新對話",
+  action_call: "致電",
+  action_book: "訂位",
+  action_maps: "地圖",
+  action_share: "分享",
+  phone_label: "電話",
+  website_label: "網站",
+  photo_of: "/",
+  delete_short: "刪除",
   import_already_saved: "已在你的清單中",
   history_empty_title: "尚無紀錄",
   history_empty_body: "您所做的變更將會顯示於此。",

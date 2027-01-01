@@ -57,8 +57,11 @@ interface PinMarkerProps {
   onSelect: (id: string | null) => void;
 }
 
-const PIN_RED = colorHex("red");
-const PIN_RED_DARK = `${PIN_RED}CC`;
+// Untagged pins and clusters use the app's brown accent, not a tag colour.
+const PIN_RED = "#8F5400";
+const PIN_RED_DARK = "#6B3F00";
+// Tag colours light enough to need a dark glyph for contrast.
+const LIGHT_PIN_TAGS = new Set(["yellow"]);
 
 function PinMarker({ restaurant: r, isSelected, onSelect }: PinMarkerProps) {
   const pinColor = r.color_tags?.[0] ? colorHex(r.color_tags[0]) : PIN_RED;
@@ -72,7 +75,7 @@ function PinMarker({ restaurant: r, isSelected, onSelect }: PinMarkerProps) {
       <Pin
         background={isSelected ? pinColorDark : pinColor}
         borderColor={pinColorDark}
-        glyphColor="white"
+        glyphColor={r.color_tags?.[0] && LIGHT_PIN_TAGS.has(r.color_tags[0]) ? "#2B1A10" : "white"}
         scale={isSelected ? 1.2 : 1}
       />
     </AdvancedMarker>

@@ -1,6 +1,5 @@
 export const revalidate = 60;
 
-import { PageShell } from "@/components/layout/PageShell";
 import { RestaurantDetail } from "@/components/restaurant/RestaurantDetail";
 import { getServerCaller } from "@/server/trpc/server-caller";
 import type { inferRouterOutputs } from "@trpc/server";
@@ -29,8 +28,8 @@ export default async function RestaurantPage({ params }: Props) {
   }
 
   return (
-    <PageShell>
+    <main className="min-h-dvh">
       <RestaurantDetail id={id} initialData={initialData} initialDataUpdatedAt={initialDataUpdatedAt} />
-    </PageShell>
+    </main>
   );
 }
