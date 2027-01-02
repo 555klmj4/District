@@ -6,7 +6,6 @@ import { RestaurantCard } from "@/components/restaurant/RestaurantCard";
 import { FilterSheet, defaultFilterState, type FilterState } from "./FilterBar";
 import { SearchDialog } from "./SearchDialog";
 import { QuickChips } from "./QuickChips";
-import { BOTTOM_BAR_OFFSET } from "@/components/layout/BottomNav";
 import { LocationPrompt } from "./LocationPrompt";
 import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
@@ -14,7 +13,10 @@ import { useLocation } from "@/client/hooks/useLocation";
 import { useCloseOnScrollGesture } from "@/client/hooks/useCloseOnScrollGesture";
 import { trpc } from "@/client/trpc";
 import { useTranslation } from "@/lib/i18n";
-import { districtLabelZh, districtToRegion, REGION_COLORS } from "@/lib/district-zh";
+import { districtLabelZh, districtToRegion, REGION_COLORS, type Region } from "@/lib/district-zh";
+import { MapAreaBar } from "@/components/map/MapAreaBar";
+import { areaCounts } from "@/lib/colorFilter";
+import { QuickAccessStack, QUICK_ACCESS_HEIGHT_PX } from "@/components/layout/QuickAccessStack";
 import { getPersistedFilters, setPersistedFilters } from "@/lib/discoverFilters";
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import { useHideOnScroll } from "@/client/hooks/useHideOnScroll";
@@ -108,6 +110,11 @@ export function DiscoverFeed() {
       if (r.district) counts.set(r.district, (counts.get(r.district) ?? 0) + 1);
     return counts;
   }, [allRestaurants, filters.region]);
+
+  const barCounts = useMemo(
+    () => areaCounts(allRestaurants, filters, filters.region),
+    [allRestaurants, filters]
+  );
 
   const restaurants = useMemo(() => {
     let result = allRestaurants;
@@ -413,18 +420,21 @@ export function DiscoverFeed() {
         <SlidersHorizontal className="w-5 h-5" />
       </GlassCircleButton>
 
-      {/* Colour filter: a glass capsule just above the bottom buttons, so it
-          is within thumb reach anywhere in the list. Hides with them. */}
-      <div
-        className={cn(
-          "fixed inset-x-0 z-50 flex justify-center px-4 pointer-events-none motion-safe:transition-transform motion-safe:duration-200",
-          headerHidden && "translate-y-[calc(100%+8rem)]"
-        )}
-        style={{ bottom: `calc(${BOTTOM_BAR_OFFSET} + 58px + 10px)` }}
-      >
+      {/* Colour and area quick access, stacked just above the bottom buttons
+          so they're within thumb reach anywhere in the list. Hide with them. */}
+      <QuickAccessStack hidden={headerHidden}>
         <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} variant="capsule" />
-      </div>
-      <div aria-hidden="true" className="h-14" />
+        <MapAreaBar
+          region={(filters.region || null) as Region | null}
+          regionCounts={barCounts.regions}
+          districtCounts={barCounts.districts}
+          onPickRegion={(region) => setFilters((f) => ({ ...f, region: region ?? "", districts: [] }))}
+          onPickDistrict={(district) => setFilters((f) => ({ ...f, districts: [district] }))}
+          selectedDistricts={filters.districts}
+          onClearDistrict={(district) => setFilters((f) => ({ ...f, districts: f.districts.filter((d) => d !== district) }))}
+        />
+      </QuickAccessStack>
+      <div aria-hidden="true" style={{ height: QUICK_ACCESS_HEIGHT_PX + 12 }} />
 
       <ImportDialog
         iconOnly

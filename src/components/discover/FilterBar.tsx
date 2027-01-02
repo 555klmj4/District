@@ -4,7 +4,7 @@ import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { TAG_COLORS } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
-import { REGIONS, REGION_ZH, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
+import { REGIONS, REGION_ZH, REGION_LABEL, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
 import { IosSwitch } from "@/components/layout/IosSwitch";
 
 interface FilterState {
@@ -66,7 +66,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
   const zh = lang === "zh-TW";
   const [view, setView] = useState<"main" | "region" | "district">("main");
 
-  const regionLabel = (r: string) => (r ? (zh ? REGION_ZH[r as Region] : r) : t("filter_all_regions"));
+  const regionLabel = (r: string) => (r ? (zh ? REGION_ZH[r as Region] : REGION_LABEL[r as Region]) : t("filter_all_regions"));
   const regionText = (r: string) => (r ? REGION_COLORS[r as Region].text : "text-muted-foreground");
   const districtLabel = (d: string) => (zh ? districtZh(d) ?? d : d);
 
