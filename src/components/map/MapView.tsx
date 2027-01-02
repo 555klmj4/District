@@ -195,10 +195,18 @@ export function MapView({ apiKey }: MapViewProps) {
     if (!id) return;
     const r = allRestaurants.find((x) => x.id === id);
     const region = districtToRegion(r?.district);
-    if (r?.district && region)
+    if (r?.district && region) {
       setFilters((f) =>
         f.region === region && f.districts.includes(r.district!) ? f : { ...f, region, districts: [r.district!] }
       );
+      // Show the list (it scrolls to the selected row) even if it was tucked away.
+      setSheetCollapsed(false);
+    }
+    // Centre the pin in the visible map above the list.
+    if (r?.lat && r?.lng) {
+      focusTokenRef.current += 1;
+      setFocusRequest({ target: { lat: parseFloat(r.lat), lng: parseFloat(r.lng) }, token: focusTokenRef.current });
+    }
   }, [allRestaurants]);
   const listTitle =
     filters.districts.length === 1
@@ -332,9 +340,6 @@ export function MapView({ apiKey }: MapViewProps) {
                 <X className="w-4 h-4" strokeWidth={2.4} />
               </button>
             </div>
-            </div>
-            <div className={cn("px-5 shrink-0", sheetCollapsed && "invisible")}>
-              <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} />
             </div>
             <div className={cn("flex-1 min-h-0", sheetCollapsed && "invisible")}>
               <MapRestaurantList

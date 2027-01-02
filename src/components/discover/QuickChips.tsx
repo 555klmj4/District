@@ -4,6 +4,7 @@ import { TAG_COLORS } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import type { FilterState } from "./FilterBar";
+import { useColorTap } from "@/client/hooks/useColorTap";
 
 interface QuickChipsProps {
   filters: FilterState;
@@ -15,23 +16,18 @@ interface QuickChipsProps {
   variant?: "inline" | "capsule";
 }
 
-// Quick colour-tag filter under the search field, shared by Discover and Map.
-// Tap a colour to show only restaurants with it (several colours = any of
-// them), tap again to drop it. Excluding a colour stays in the Filters sheet;
-// tapping an excluded colour here just clears the exclusion.
+// Quick colour-tag filter, shared by Discover and Map. Tap a colour to turn
+// it on or off (several colours = any of them); double-tap to show only that
+// colour. Same taps as the Filters sheet (useColorTap).
 export function QuickChips({ filters, onChange, availableColors, variant = "inline" }: QuickChipsProps) {
   const { t } = useTranslation();
-  const colors = TAG_COLORS.filter((c) => availableColors.has(c.id));
+  const tapColor = useColorTap();
+  const colors =TAG_COLORS.filter((c) => availableColors.has(c.id));
   const none = filters.includeColors.length === 0 && filters.excludeColors.length === 0 && !filters.noColor;
 
   if (colors.length === 0) return null;
 
-  const toggle = (id: string) =>
-    onChange((f) => {
-      if (f.excludeColors.includes(id)) return { ...f, excludeColors: f.excludeColors.filter((c) => c !== id) };
-      if (f.includeColors.includes(id)) return { ...f, includeColors: f.includeColors.filter((c) => c !== id) };
-      return { ...f, noColor: false, includeColors: [...f.includeColors, id] };
-    });
+  const toggle = (id: string) => onChange(tapColor<FilterState>(id));
 
   return (
     <div

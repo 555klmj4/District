@@ -35,10 +35,11 @@ export function MapAreaBar({
     <div
       role="group"
       aria-label={t("map_pick_area")}
-      className="glass rounded-full p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto"
+      className="glass rounded-full p-1.5 flex items-center gap-1.5 max-w-full pointer-events-auto"
     >
       {region ? (
         <>
+          {/* ‹ stays put; only the districts scroll sideways. */}
           <button
             type="button"
             onClick={() => onPickRegion(null)}
@@ -47,6 +48,7 @@ export function MapAreaBar({
           >
             <ChevronLeft className="w-5 h-5" strokeWidth={2.4} />
           </button>
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 rounded-full">
           {districts.map(([d, n]) => {
             const selected = selectedDistricts.includes(d);
             const label = zh ? districtZh(d) ?? d : d;
@@ -68,6 +70,7 @@ export function MapAreaBar({
               </button>
             );
           })}
+          </div>
         </>
       ) : (
         REGIONS.filter((r) => (regionCounts.get(r) ?? 0) > 0).map((r) => (
