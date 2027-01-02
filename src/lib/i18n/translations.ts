@@ -34,6 +34,9 @@ export const en = {
   open_now: "Open now",
   cuisine_placeholder: "Cuisine (e.g. Japanese)",
   clear: "Clear",
+  no_matches_title: "No matches",
+  no_matches_body: "No restaurant fits these filters.",
+  clear_filters: "Clear filters",
 
   // Location prompt
   location_enable: "Enable location",
@@ -167,7 +170,7 @@ export const en = {
   filter_area_hint: "Pick a region alone, or tick one or more of its districts.",
   filter_sort_by: "Sort by",
   filter_colour_tags: "Colour tags",
-  filter_colour_hint: "Tap: must have this colour (✓). Double-tap: any of these colours (OR). Tap again to remove.",
+  filter_colour_hint: "Tap to add or remove colours: restaurants must have all of them (✓). Double-tap to switch to any of them (OR), and back.",
   color_and: "must have",
   color_or: "any of",
   color_or_short: "OR",
@@ -260,6 +263,9 @@ export const zhTW: Record<keyof typeof en, string> = {
   open_now: "現在開放",
   cuisine_placeholder: "料理（例如：日本料理）",
   clear: "清除",
+  no_matches_title: "沒有符合的餐廳",
+  no_matches_body: "沒有餐廳符合這些篩選條件。",
+  clear_filters: "清除篩選",
 
   // Location prompt
   location_enable: "開啟定位",
@@ -393,7 +399,7 @@ export const zhTW: Record<keyof typeof en, string> = {
   filter_area_hint: "可只選區域，或再勾選一個或多個分區。",
   filter_sort_by: "排序",
   filter_colour_tags: "顏色標籤",
-  filter_colour_hint: "點一下：必須有此顏色（✓）。點兩下：符合其中一種顏色（或）。再點一下移除。",
+  filter_colour_hint: "點一下加入或移除顏色：餐廳須符合全部顏色（✓）。點兩下切換為符合其中之一（或），再點兩下切換回來。",
   color_and: "必須有",
   color_or: "其中之一",
   color_or_short: "或",

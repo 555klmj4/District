@@ -13,6 +13,8 @@ interface MapAreaBarProps {
   // Discover: districts currently filtered, shown solid with a ✕ to clear.
   selectedDistricts?: string[];
   onClearDistrict?: (district: string) => void;
+  // Whether any restaurants are saved (so all-zero counts mean "no match").
+  hasRestaurants?: boolean;
 }
 
 // Glass capsule for the region → district drill-down, used by Map and
@@ -26,6 +28,7 @@ export function MapAreaBar({
   onPickDistrict,
   selectedDistricts = [],
   onClearDistrict,
+  hasRestaurants = false,
 }: MapAreaBarProps) {
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
@@ -49,6 +52,13 @@ export function MapAreaBar({
             <ChevronLeft className="w-5 h-5" strokeWidth={2.4} />
           </button>
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 rounded-full">
+          {districts.length === 0 && (
+            // Nothing in this region fits the colour filter: still name the region.
+            <span className={cn("h-9 px-3.5 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5 bg-white/60", REGION_COLORS[region].text)}>
+              {regionLabel(region, zh)}
+              <span className="text-xs font-medium tabular-nums text-muted-foreground">0</span>
+            </span>
+          )}
           {districts.map(([d, n]) => {
             const selected = selectedDistricts.includes(d);
             const label = zh ? districtZh(d) ?? d : d;
@@ -73,15 +83,24 @@ export function MapAreaBar({
           </div>
         </>
       ) : (
-        REGIONS.filter((r) => (regionCounts.get(r) ?? 0) > 0).map((r) => (
+        // Regions with matches; if the colour filter leaves none, all of them
+        // greyed out at 0 rather than an empty capsule.
+        (hasRestaurants && !REGIONS.some((r) => (regionCounts.get(r) ?? 0) > 0)
+          ? REGIONS
+          : REGIONS.filter((r) => (regionCounts.get(r) ?? 0) > 0)
+        ).map((r) => (
           <button
             key={r}
             type="button"
             onClick={() => onPickRegion(r)}
-            className={cn("h-9 px-4 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5", REGION_COLORS[r].active)}
+            className={cn(
+              "h-9 px-4 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5",
+              REGION_COLORS[r].active,
+              !regionCounts.get(r) && "opacity-45"
+            )}
           >
             {regionLabel(r, zh)}
-            <span className="text-xs font-medium opacity-80 tabular-nums">{regionCounts.get(r)}</span>
+            <span className="text-xs font-medium opacity-80 tabular-nums">{regionCounts.get(r) ?? 0}</span>
           </button>
         ))
       )}

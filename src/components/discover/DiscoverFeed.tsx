@@ -305,6 +305,8 @@ export function DiscoverFeed() {
         </div>
       ) : query.isError ? (
         <ErrorState onRetry={() => query.refetch()} />
+      ) : restaurants.length === 0 && allRestaurants.length > 0 ? (
+        <NoMatches onClear={() => setFilters((f) => ({ ...defaultFilterState(), sort: f.sort }))} />
       ) : restaurants.length === 0 ? (
         <EmptyState />
       ) : (
@@ -414,6 +416,7 @@ export function DiscoverFeed() {
         <MapAreaBar
           region={(filters.region || null) as Region | null}
           regionCounts={barCounts.regions}
+          hasRestaurants={allRestaurants.length > 0}
           districtCounts={barCounts.districts}
           onPickRegion={(region) => setFilters((f) => ({ ...f, region: region ?? "", districts: [] }))}
           onPickDistrict={(district) => setFilters((f) => ({ ...f, districts: [district] }))}
@@ -440,6 +443,27 @@ function EmptyState() {
       </div>
       <p className="font-medium text-foreground">{t("no_restaurants_title")}</p>
       <p className="text-sm mt-1">{t("no_restaurants_body")}</p>
+    </div>
+  );
+}
+
+// Restaurants exist but the current filters hide them all.
+function NoMatches({ onClear }: { onClear: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className="text-center py-16 text-muted-foreground">
+      <div className="w-14 h-14 rounded-full bg-primary/8 flex items-center justify-center mx-auto mb-4">
+        <Search className="w-7 h-7 text-primary/60" />
+      </div>
+      <p className="font-medium text-foreground">{t("no_matches_title")}</p>
+      <p className="text-sm mt-1">{t("no_matches_body")}</p>
+      <button
+        type="button"
+        onClick={onClear}
+        className="mt-4 h-9 px-4 rounded-full glass text-sm font-semibold text-primary"
+      >
+        {t("clear_filters")}
+      </button>
     </div>
   );
 }
