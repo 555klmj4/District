@@ -11,7 +11,7 @@ import type { TagColor } from "@/lib/colors";
 import {
   REGIONS,
   REGION_COLORS,
-  REGION_ZH,
+  regionLabel,
   districtToRegion,
   districtZh,
   type Region,
@@ -151,7 +151,7 @@ export function BranchSuggestions({ restaurantId, restaurantName, onDone, onEmpt
                   region ? REGION_COLORS[region].text : "text-muted-foreground"
                 )}
               >
-                {region ? (zh ? REGION_ZH[region] : region) : t("branches_region_other")}
+                {region ? regionLabel(region, zh) : t("branches_region_other")}
               </h3>
               <div className="rounded-xl bg-card overflow-hidden divide-y divide-border">
                 {list.map((b) => {

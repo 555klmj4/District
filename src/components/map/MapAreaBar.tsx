@@ -1,9 +1,8 @@
 "use client";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
-import { REGIONS, REGION_ZH, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
-import { BOTTOM_BAR_OFFSET } from "@/components/layout/BottomNav";
+import { REGIONS, REGION_COLORS, districtZh, regionLabel, type Region } from "@/lib/district-zh";
 
 interface MapAreaBarProps {
   region: Region | null;
@@ -11,62 +10,78 @@ interface MapAreaBarProps {
   districtCounts: Map<string, number>;
   onPickRegion: (region: Region | null) => void;
   onPickDistrict: (district: string) => void;
+  // Discover: districts currently filtered, shown solid with a ✕ to clear.
+  selectedDistricts?: string[];
+  onClearDistrict?: (district: string) => void;
 }
 
-// Glass bar above the bottom buttons for Map's drill-down: regions first,
-// then the chosen region's districts. Picking a district opens the list.
-export function MapAreaBar({ region, regionCounts, districtCounts, onPickRegion, onPickDistrict }: MapAreaBarProps) {
+// Glass capsule for the region → district drill-down, used by Map and
+// Discover (placed by QuickAccessStack): regions first, then the chosen
+// region's districts with ‹ back to all regions.
+export function MapAreaBar({
+  region,
+  regionCounts,
+  districtCounts,
+  onPickRegion,
+  onPickDistrict,
+  selectedDistricts = [],
+  onClearDistrict,
+}: MapAreaBarProps) {
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
   const districts = Array.from(districtCounts.entries()).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-  const textClass = region ? REGION_COLORS[region].text : "";
 
   return (
     <div
-      className="fixed inset-x-0 z-50 flex justify-center px-4 pointer-events-none"
-      style={{ bottom: `calc(${BOTTOM_BAR_OFFSET} + 58px + 10px)` }}
+      role="group"
+      aria-label={t("map_pick_area")}
+      className="glass rounded-full p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto"
     >
-      <div
-        role="group"
-        aria-label={t("map_pick_area")}
-        className="glass rounded-full p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto"
-      >
-        {region ? (
-          <>
-            <button
-              type="button"
-              onClick={() => onPickRegion(null)}
-              aria-label={t("map_all_regions")}
-              className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-primary bg-white/60"
-            >
-              <ChevronLeft className="w-5 h-5" strokeWidth={2.4} />
-            </button>
-            {districts.map(([d, n]) => (
+      {region ? (
+        <>
+          <button
+            type="button"
+            onClick={() => onPickRegion(null)}
+            aria-label={t("map_all_regions")}
+            className="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-primary bg-white/60"
+          >
+            <ChevronLeft className="w-5 h-5" strokeWidth={2.4} />
+          </button>
+          {districts.map(([d, n]) => {
+            const selected = selectedDistricts.includes(d);
+            const label = zh ? districtZh(d) ?? d : d;
+            return (
               <button
                 key={d}
                 type="button"
-                onClick={() => onPickDistrict(d)}
-                className="h-9 px-3.5 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold bg-white/60 flex items-center gap-1.5"
+                aria-pressed={selected}
+                onClick={() => (selected && onClearDistrict ? onClearDistrict(d) : onPickDistrict(d))}
+                aria-label={selected ? `${label}, ${t("clear")}` : undefined}
+                className={cn(
+                  "h-9 px-3.5 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5",
+                  selected ? REGION_COLORS[region].active : "bg-white/60"
+                )}
               >
-                <span className={textClass}>{zh ? districtZh(d) ?? d : d}</span>
-                <span className="text-xs font-medium text-muted-foreground tabular-nums">{n}</span>
+                <span className={selected ? undefined : REGION_COLORS[region].text}>{label}</span>
+                <span className={cn("text-xs font-medium tabular-nums", selected ? "opacity-80" : "text-muted-foreground")}>{n}</span>
+                {selected && <X className="w-3.5 h-3.5 -mr-1" strokeWidth={2.6} aria-hidden="true" />}
               </button>
-            ))}
-          </>
-        ) : (
-          REGIONS.filter((r) => (regionCounts.get(r) ?? 0) > 0).map((r) => (
-            <button
-              key={r}
-              type="button"
-              onClick={() => onPickRegion(r)}
-              className={cn("h-9 px-4 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5", REGION_COLORS[r].active)}
-            >
-              {zh ? REGION_ZH[r] : r}
-              <span className="text-xs font-medium opacity-80 tabular-nums">{regionCounts.get(r)}</span>
-            </button>
-          ))
-        )}
-      </div>
+            );
+          })}
+        </>
+      ) : (
+        REGIONS.filter((r) => (regionCounts.get(r) ?? 0) > 0).map((r) => (
+          <button
+            key={r}
+            type="button"
+            onClick={() => onPickRegion(r)}
+            className={cn("h-9 px-4 rounded-full shrink-0 whitespace-nowrap text-sm font-semibold flex items-center gap-1.5", REGION_COLORS[r].active)}
+          >
+            {regionLabel(r, zh)}
+            <span className="text-xs font-medium opacity-80 tabular-nums">{regionCounts.get(r)}</span>
+          </button>
+        ))
+      )}
     </div>
   );
 }

@@ -17,14 +17,16 @@ import { GlassCircleButton } from "@/components/layout/GlassCircleButton";
 import { ImportDialog } from "@/components/bookmark/ImportDialog";
 import { districtToRegion, districtZh, REGION_COLORS, type Region } from "@/lib/district-zh";
 import { MapAreaBar } from "./MapAreaBar";
+import { QuickAccessStack } from "@/components/layout/QuickAccessStack";
+import { areaCounts } from "@/lib/colorFilter";
 import { getPersistedMapFilters, setPersistedMapFilters } from "@/lib/mapFilters";
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import type { Restaurant } from "@/shared/types/restaurant";
 
 // What covers the bottom of the map: the list sheet (h-[56%]), or the
-// bottom buttons (58px + offset) plus the area bar (48px) and gaps.
+// bottom buttons (58px + offset) plus the colour and area bars and gaps.
 const SHEET_INSET = { fraction: 0.56 };
-const BAR_INSET = { px: 140 };
+const BAR_INSET = { px: 186 };
 // Collapsed list: just the grabber and header, above the bottom buttons.
 const SHEET_COLLAPSED_HEIGHT = "calc(134px + env(safe-area-inset-bottom, 0px))";
 const SHEET_SWIPE_PX = 50;
@@ -176,14 +178,10 @@ export function MapView({ apiKey }: MapViewProps) {
       setSheetDragY(null);
     },
   };
-  const regionCounts = useMemo(() => {
-    const counts = new Map<Region, number>();
-    for (const r of allRestaurants) {
-      const region = districtToRegion(r.district);
-      if (region) counts.set(region, (counts.get(region) ?? 0) + 1);
-    }
-    return counts;
-  }, [allRestaurants]);
+  const barCounts = useMemo(
+    () => areaCounts(allRestaurants, filters, filters.region),
+    [allRestaurants, filters]
+  );
   const pickRegion = useCallback((region: Region | null) => {
     setSelectedId(null);
     setFilters((f) => ({ ...f, region: region ?? "", districts: [] }));
@@ -370,13 +368,16 @@ export function MapView({ apiKey }: MapViewProps) {
       )}
 
       {!listOpen && (
-        <MapAreaBar
-          region={(filters.region || null) as Region | null}
-          regionCounts={regionCounts}
-          districtCounts={districtCounts}
-          onPickRegion={pickRegion}
-          onPickDistrict={pickDistrict}
-        />
+        <QuickAccessStack>
+          <QuickChips filters={filters} onChange={setFilters} availableColors={availableColors} variant="capsule" />
+          <MapAreaBar
+            region={(filters.region || null) as Region | null}
+            regionCounts={barCounts.regions}
+            districtCounts={barCounts.districts}
+            onPickRegion={pickRegion}
+            onPickDistrict={pickDistrict}
+          />
+        </QuickAccessStack>
       )}
 
       <GlassCircleButton

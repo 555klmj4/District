@@ -117,6 +117,17 @@ export const REGION_ZH: Record<Region, string> = {
   "N.T.":      "新界",
 };
 
+// English display names; the stored value stays "HK Island".
+export const REGION_LABEL: Record<Region, string> = {
+  "HK Island": "Island",
+  "Kowloon":   "Kowloon",
+  "N.T.":      "N.T.",
+};
+
+export function regionLabel(region: Region, zh: boolean): string {
+  return zh ? REGION_ZH[region] : REGION_LABEL[region];
+}
+
 export const REGION_COLORS: Record<Region, { bg: string; text: string; active: string }> = {
   "HK Island": { bg: "bg-[var(--region-hk-island)]", text: "text-[#1F4E82]", active: "bg-[#2F6FB3] text-white border-[#2F6FB3]" },
   "Kowloon":   { bg: "bg-[var(--region-kowloon)]",   text: "text-[#9A2F1A]", active: "bg-[#C2452D] text-white border-[#C2452D]" },
