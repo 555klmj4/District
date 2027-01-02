@@ -372,6 +372,7 @@ export function MapView({ apiKey }: MapViewProps) {
           <MapAreaBar
             region={(filters.region || null) as Region | null}
             regionCounts={barCounts.regions}
+            hasRestaurants={allRestaurants.length > 0}
             districtCounts={barCounts.districts}
             onPickRegion={pickRegion}
             onPickDistrict={pickDistrict}

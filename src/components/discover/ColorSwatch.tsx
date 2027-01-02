@@ -1,6 +1,7 @@
 "use client";
 import { Check, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 import { colorMode } from "@/client/hooks/useColorTap";
 import type { FilterState } from "./FilterBar";
 
@@ -15,7 +16,7 @@ interface ColorSwatchProps {
 }
 
 // One colour-tag filter button, the same in the quick-access bar and the
-// Filters sheet: ✓ = AND (must have), "OR" = any of the OR colours,
+// Filters sheet: ✓ = AND (must have all), "OR" = any of the colours,
 // ✕ = excluded (only from older saved filters; a tap clears it).
 export function ColorSwatch({ color, filters, onTap, size, gap, className }: ColorSwatchProps) {
   const { t } = useTranslation();
@@ -29,7 +30,9 @@ export function ColorSwatch({ color, filters, onTap, size, gap, className }: Col
       onClick={onTap}
       aria-label={state ? `${color.id}, ${state}` : color.id}
       aria-pressed={mode !== "off"}
-      className={className ?? "rounded-full shrink-0 flex items-center justify-center"}
+      // touch-manipulation: iOS otherwise treats a double-tap as zoom and the
+      // second tap never arrives as a click.
+      className={cn("touch-manipulation select-none", className ?? "rounded-full shrink-0 flex items-center justify-center")}
       style={{
         width: size,
         height: size,

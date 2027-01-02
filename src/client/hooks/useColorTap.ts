@@ -8,51 +8,55 @@ interface ColorFilter {
   noColor: boolean;
 }
 
-const DOUBLE_TAP_MS = 350;
+// Long enough for a relaxed double-tap on a phone.
+const DOUBLE_TAP_MS = 400;
 
-type Mode = "off" | "and" | "or";
+type Mode = "and" | "or";
 
-const modeOf = (f: ColorFilter, id: string): Mode =>
-  f.requireColors.includes(id) ? "and" : f.includeColors.includes(id) ? "or" : "off";
+// The selected colours all share one mode: AND (requireColors, must have
+// every one) or OR (includeColors, any one of them).
+const modeOf = (f: ColorFilter): Mode => (f.includeColors.length > 0 ? "or" : "and");
+const selectedOf = (f: ColorFilter) => [...f.requireColors, ...f.includeColors];
 
-function setMode<F extends ColorFilter>(f: F, id: string, mode: Mode): F {
-  const requireColors = f.requireColors.filter((c) => c !== id);
-  const includeColors = f.includeColors.filter((c) => c !== id);
-  if (mode === "and") requireColors.push(id);
-  if (mode === "or") includeColors.push(id);
+function withSelection<F extends ColorFilter>(f: F, selected: string[], mode: Mode): F {
   return {
     ...f,
-    noColor: mode === "off" ? f.noColor : false,
-    requireColors,
-    includeColors,
-    excludeColors: f.excludeColors.filter((c) => c !== id),
+    noColor: selected.length > 0 ? false : f.noColor,
+    requireColors: mode === "and" ? selected : [],
+    includeColors: mode === "or" ? selected : [],
+    excludeColors: f.excludeColors.filter((c) => !selected.includes(c)),
   };
 }
 
 // Colour-tag taps, shared by the quick-access bar and the Filters sheet:
-// - tap: toggle the colour as AND (✓, restaurants must have every AND colour);
-// - double-tap: toggle it as OR (ring, restaurants need at least one OR colour).
+// - tap: add or remove the colour (several colours can be on);
+// - double-tap: keep that colour on and switch all selected colours
+//   between AND (✓, must have every one) and OR (any one of them).
 // Returns an updater for the filter state.
 export function useColorTap() {
-  const last = useRef<{ id: string; at: number; before: Mode } | null>(null);
+  const last = useRef<{ id: string; at: number; selected: string[]; mode: Mode } | null>(null);
   return useCallback(<F extends ColorFilter>(id: string) => {
     const now = Date.now();
     const prev = last.current;
     const isDouble = prev?.id === id && now - prev.at < DOUBLE_TAP_MS;
     return (f: F): F => {
-      if (isDouble) {
-        // The double-tap's first tap already toggled AND; decide from the
-        // state before it.
+      if (isDouble && prev) {
+        // Undo the double-tap's first tap by starting from the state before it.
         last.current = null;
-        return setMode(f, id, prev!.before === "or" ? "off" : "or");
+        const selected = prev.selected.includes(id) ? prev.selected : [...prev.selected, id];
+        return withSelection(f, selected, prev.mode === "or" ? "and" : "or");
       }
-      const before = modeOf(f, id);
-      last.current = { id, at: now, before };
-      return setMode(f, id, before === "off" ? "and" : "off");
+      const selected = selectedOf(f);
+      const mode = modeOf(f);
+      last.current = { id, at: now, selected, mode };
+      if (f.excludeColors.includes(id)) return { ...f, excludeColors: f.excludeColors.filter((c) => c !== id) };
+      return withSelection(f, selected.includes(id) ? selected.filter((c) => c !== id) : [...selected, id], mode);
     };
   }, []);
 }
 
-export function colorMode(f: ColorFilter, id: string): Mode {
-  return modeOf(f, id);
+export function colorMode(f: ColorFilter, id: string): "off" | Mode {
+  if (f.requireColors.includes(id)) return "and";
+  if (f.includeColors.includes(id)) return "or";
+  return "off";
 }
