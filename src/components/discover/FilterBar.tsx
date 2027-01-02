@@ -7,11 +7,15 @@ import { useTranslation } from "@/lib/i18n";
 import { REGIONS, REGION_ZH, REGION_LABEL, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
 import { IosSwitch } from "@/components/layout/IosSwitch";
 import { useColorTap } from "@/client/hooks/useColorTap";
+import { ColorSwatch } from "./ColorSwatch";
 
 interface FilterState {
   search: string;
   region: string;
   districts: string[];
+  // Colour tags: restaurants must have every requireColors (AND) colour and
+  // at least one includeColors (OR) colour; excludeColors are hidden.
+  requireColors: string[];
   includeColors: string[];
   excludeColors: string[];
   noColor: boolean;
@@ -24,6 +28,7 @@ export function defaultFilterState(): FilterState {
     search: "",
     region: "",
     districts: [],
+    requireColors: [],
     includeColors: [],
     excludeColors: [],
     noColor: false,
@@ -176,7 +181,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                     type="button"
                     onClick={() => {
                       const next = !filters.noColor;
-                      onChange({ ...filters, noColor: next, ...(next ? { includeColors: [], excludeColors: [] } : {}) });
+                      onChange({ ...filters, noColor: next, ...(next ? { requireColors: [], includeColors: [], excludeColors: [] } : {}) });
                     }}
                     aria-label={t("filter_no_color")}
                     aria-pressed={filters.noColor}
@@ -185,27 +190,16 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                       filters.noColor && "ring-2 ring-offset-2 ring-offset-card ring-foreground/60"
                     )}
                   />
-                  {visibleColors.map((color) => {
-                    const include = filters.includeColors.includes(color.id);
-                    const exclude = filters.excludeColors.includes(color.id);
-                    return (
-                      <button
-                        key={color.id}
-                        type="button"
-                        onClick={() => onChange(tapColor<FilterState>(color.id)(filters))}
-                        aria-label={color.id}
-                        aria-pressed={exclude ? "mixed" : include}
-                        className="w-8 h-8 rounded-full flex items-center justify-center"
-                        style={{
-                          backgroundColor: color.hex,
-                          boxShadow: include || exclude ? `0 0 0 2px var(--card), 0 0 0 4px ${exclude ? "#B3261E" : color.hex}` : undefined,
-                        }}
-                      >
-                        {include && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
-                        {exclude && <X className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
-                      </button>
-                    );
-                  })}
+                  {visibleColors.map((color) => (
+                    <ColorSwatch
+                      key={color.id}
+                      color={color}
+                      filters={filters}
+                      onTap={() => onChange(tapColor<FilterState>(color.id)(filters))}
+                      size={32}
+                      gap="var(--card)"
+                    />
+                  ))}
                 </div>
                 <p className="px-4 pt-1.5 text-xs leading-[18px] text-muted-foreground">{t("filter_colour_hint")}</p>
               </>

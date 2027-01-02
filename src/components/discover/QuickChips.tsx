@@ -1,10 +1,10 @@
 "use client";
-import { Check, X } from "lucide-react";
 import { TAG_COLORS } from "@/lib/colors";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import type { FilterState } from "./FilterBar";
 import { useColorTap } from "@/client/hooks/useColorTap";
+import { ColorSwatch } from "./ColorSwatch";
 
 interface QuickChipsProps {
   filters: FilterState;
@@ -16,14 +16,15 @@ interface QuickChipsProps {
   variant?: "inline" | "capsule";
 }
 
-// Quick colour-tag filter, shared by Discover and Map. Tap a colour to turn
-// it on or off (several colours = any of them); double-tap to show only that
-// colour. Same taps as the Filters sheet (useColorTap).
+// Quick colour-tag filter, shared by Discover and Map. Tap a colour for AND
+// (must have it), double-tap for OR (any of the OR colours). Same taps as
+// the Filters sheet (useColorTap).
 export function QuickChips({ filters, onChange, availableColors, variant = "inline" }: QuickChipsProps) {
   const { t } = useTranslation();
   const tapColor = useColorTap();
-  const colors =TAG_COLORS.filter((c) => availableColors.has(c.id));
-  const none = filters.includeColors.length === 0 && filters.excludeColors.length === 0 && !filters.noColor;
+  const colors = TAG_COLORS.filter((c) => availableColors.has(c.id));
+  const none =
+    filters.requireColors.length === 0 && filters.includeColors.length === 0 && filters.excludeColors.length === 0 && !filters.noColor;
 
   if (colors.length === 0) return null;
 
@@ -43,7 +44,7 @@ export function QuickChips({ filters, onChange, availableColors, variant = "inli
       <button
         type="button"
         aria-pressed={none}
-        onClick={() => onChange((f) => ({ ...f, includeColors: [], excludeColors: [], noColor: false }))}
+        onClick={() => onChange((f) => ({ ...f, requireColors: [], includeColors: [], excludeColors: [], noColor: false }))}
         className={cn(
           "h-[30px] px-3 rounded-full text-sm whitespace-nowrap shrink-0",
           none ? "glass-primary-sm font-semibold" : "glass text-foreground"
@@ -51,29 +52,17 @@ export function QuickChips({ filters, onChange, availableColors, variant = "inli
       >
         {t("chip_all")}
       </button>
-      {colors.map((color) => {
-        const include = filters.includeColors.includes(color.id);
-        const exclude = filters.excludeColors.includes(color.id);
-        return (
-          <button
-            key={color.id}
-            type="button"
-            onClick={() => toggle(color.id)}
-            aria-label={color.id}
-            aria-pressed={exclude ? "mixed" : include}
-            className="w-[30px] h-[30px] rounded-full shrink-0 flex items-center justify-center shadow-[0_4px_12px_rgba(70,45,10,0.15)]"
-            style={{
-              backgroundColor: color.hex,
-              boxShadow: include || exclude
-                ? `0 0 0 2px var(--background), 0 0 0 4px ${exclude ? "#B3261E" : color.hex}`
-                : undefined,
-            }}
-          >
-            {include && <Check className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
-            {exclude && <X className="w-3.5 h-3.5 text-white" strokeWidth={3.5} />}
-          </button>
-        );
-      })}
+      {colors.map((color) => (
+        <ColorSwatch
+          key={color.id}
+          color={color}
+          filters={filters}
+          onTap={() => toggle(color.id)}
+          size={30}
+          gap="var(--background)"
+          className="rounded-full shrink-0 flex items-center justify-center shadow-[0_4px_12px_rgba(70,45,10,0.15)]"
+        />
+      ))}
     </div>
   );
 }
