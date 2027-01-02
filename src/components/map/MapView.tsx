@@ -18,7 +18,7 @@ import { ImportDialog } from "@/components/bookmark/ImportDialog";
 import { districtToRegion, districtZh, REGION_COLORS, type Region } from "@/lib/district-zh";
 import { MapAreaBar } from "./MapAreaBar";
 import { QuickAccessStack } from "@/components/layout/QuickAccessStack";
-import { areaCounts } from "@/lib/colorFilter";
+import { areaCounts, matchesColorFilter, pruneColors } from "@/lib/colorFilter";
 import { getPersistedMapFilters, setPersistedMapFilters } from "@/lib/mapFilters";
 import { useSafeAreaTop } from "@/lib/useSafeAreaTop";
 import type { Restaurant } from "@/shared/types/restaurant";
@@ -105,16 +105,15 @@ export function MapView({ apiKey }: MapViewProps) {
       result = result.filter((r) => districtToRegion(r.district) === filters.region);
     if (filters.districts.length > 0)
       result = result.filter((r) => r.district != null && filters.districts.includes(r.district));
-    if (filters.noColor) {
-      result = result.filter((r) => (r.color_tags ?? []).length === 0);
-    } else {
-      if (filters.includeColors.length > 0)
-        result = result.filter((r) => (r.color_tags ?? []).some((c) => filters.includeColors.includes(c)));
-      if (filters.excludeColors.length > 0)
-        result = result.filter((r) => !(r.color_tags ?? []).some((c) => filters.excludeColors.includes(c)));
-    }
-    return result;
-  }, [allRestaurants, filters.region, filters.districts, filters.noColor, filters.includeColors, filters.excludeColors]);
+    const colors = {
+      noColor: filters.noColor,
+      requireColors: filters.requireColors,
+      includeColors: filters.includeColors,
+      excludeColors: filters.excludeColors,
+    };
+    return result.filter((r) => matchesColorFilter(r.color_tags, colors));
+  // Only what shapes the list, so the map doesn't refit on unrelated changes.
+  }, [allRestaurants, filters.region, filters.districts, filters.noColor, filters.requireColors, filters.includeColors, filters.excludeColors]);
 
   useEffect(() => {
     if (filters.districts.some((d) => !districtCounts.has(d)))
@@ -122,12 +121,7 @@ export function MapView({ apiKey }: MapViewProps) {
   }, [districtCounts, filters.districts]);
 
   useEffect(() => {
-    setFilters((f) => {
-      const nextInclude = f.includeColors.filter((c) => availableColors.has(c));
-      const nextExclude = f.excludeColors.filter((c) => availableColors.has(c));
-      if (nextInclude.length === f.includeColors.length && nextExclude.length === f.excludeColors.length) return f;
-      return { ...f, includeColors: nextInclude, excludeColors: nextExclude };
-    });
+    setFilters((f) => pruneColors(f, availableColors));
   }, [availableColors]);
 
   // Zoom map to bounding box of filtered region; zoom out when region cleared
