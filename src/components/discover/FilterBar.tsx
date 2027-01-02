@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n";
 import { REGIONS, REGION_ZH, REGION_LABEL, REGION_COLORS, districtZh, type Region } from "@/lib/district-zh";
 import { IosSwitch } from "@/components/layout/IosSwitch";
+import { useColorTap } from "@/client/hooks/useColorTap";
 
 interface FilterState {
   search: string;
@@ -42,20 +43,6 @@ interface FilterSheetProps {
   panelRef?: Ref<HTMLDivElement>;
 }
 
-// Cycles a colour swatch neutral -> include -> exclude -> neutral.
-function cycleColorFilter(filters: FilterState, id: string): FilterState {
-  if (filters.includeColors.includes(id)) {
-    return {
-      ...filters,
-      includeColors: filters.includeColors.filter((c) => c !== id),
-      excludeColors: [...filters.excludeColors, id],
-    };
-  }
-  if (filters.excludeColors.includes(id)) {
-    return { ...filters, excludeColors: filters.excludeColors.filter((c) => c !== id) };
-  }
-  return { ...filters, noColor: false, includeColors: [...filters.includeColors, id] };
-}
 
 function SectionLabel({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("px-4 pb-1.5 pt-4 text-xs uppercase text-muted-foreground", className)}>{children}</div>;
@@ -65,6 +52,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
   const { t, lang } = useTranslation();
   const zh = lang === "zh-TW";
   const [view, setView] = useState<"main" | "region" | "district">("main");
+  const tapColor = useColorTap();
 
   const regionLabel = (r: string) => (r ? (zh ? REGION_ZH[r as Region] : REGION_LABEL[r as Region]) : t("filter_all_regions"));
   const regionText = (r: string) => (r ? REGION_COLORS[r as Region].text : "text-muted-foreground");
@@ -204,7 +192,7 @@ export function FilterSheet({ filters, onChange, onClose, hasLocation, available
                       <button
                         key={color.id}
                         type="button"
-                        onClick={() => onChange(cycleColorFilter(filters, color.id))}
+                        onClick={() => onChange(tapColor<FilterState>(color.id)(filters))}
                         aria-label={color.id}
                         aria-pressed={exclude ? "mixed" : include}
                         className="w-8 h-8 rounded-full flex items-center justify-center"
